@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HealthPulse: play-grade symptom &amp; vitals studio</title>
+<meta name="description" content="HealthPulse is a personal symptom, trigger, medication and vitals tracker with tactile 3D physics and live analytics.">
+<meta name="theme-color" content="#EEEBE4">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bone:#EEEBE4; --bone-2:#E4E0D7; --paper:#F7F5F0; --ink:#121212; --ink-2:#3A3936; --mute:#77736B;
+  --win:#16161A; --orange:#FF5A1F; --lilac:#B8A6FF; --lime:#D4FF3A;
+  --g:clamp(16px,5vw,72px); --r:20px;
+  --sans:"General Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bone);color:var(--ink);-webkit-text-size-adjust:100%}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{font-family:var(--sans);font-weight:400;background:transparent;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.locked{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img,video,canvas{display:block}
+::selection{background:var(--orange);color:#fff}
+.mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;text-transform:uppercase;font-weight:500}
+
+/* ---------- loader ---------- */
+#loader{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--bone);overflow:hidden}
+#loader .stack{position:absolute;left:50%;top:44%;width:96px;height:96px;transform:translate(-50%,-50%)}
+#loader .blk{position:absolute;width:44px;height:44px;border-radius:12px;background:var(--bone);opacity:0;transform:translateY(-60vh)}
+#loader .blk:nth-child(1){left:0;top:52px}
+#loader .blk:nth-child(2){left:52px;top:52px}
+#loader .blk:nth-child(3){left:0;top:0}
+#loader .blk:nth-child(4){left:52px;top:0;background:var(--orange)}
+#loader .lcount{position:absolute;right:calc(var(--g) - .06em);bottom:28px;font-size:clamp(88px,13vw,190px);font-weight:500;letter-spacing:-.05em;line-height:1;display:flex;overflow:hidden;height:1em}
+#loader .lcount .dg{display:block;height:1em;overflow:hidden;width:.6em;text-align:center}
+#loader .lcount .dg i{display:block;font-style:normal;line-height:1;transition:transform .32s var(--ease)}
+#loader .lnote{position:absolute;left:var(--g);bottom:44px;color:#8A867E}
+#loader .lnote b{color:var(--bone);font-weight:500}
+#loader .lwipe{position:absolute;inset:0;background:var(--orange);transform:scaleY(0);transform-origin:50% 100%}
+
+/* ---------- chrome ---------- */
+.chrome{position:fixed;left:0;right:0;top:0;z-index:50;height:120px;padding:44px var(--g) 0;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;transition:color .4s,transform .7s var(--ease)}
+.chrome.hid{transform:translateY(-130%)}
+.chrome>*{pointer-events:auto}
+.wm{display:flex;align-items:center;gap:12px;font-weight:600;font-size:28px;letter-spacing:-.045em;line-height:44px}
+.glyph{display:grid;grid-template-columns:repeat(2,10px);gap:3px}
+.glyph i{width:10px;height:10px;border-radius:3px;background:currentColor}
+.glyph i:nth-child(2){background:var(--orange)}
+.ticker{position:absolute;left:50%;top:44px;transform:translateX(-50%);height:44px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.ticker .tw{height:16px;overflow:hidden;position:relative;width:310px}
+.ticker .tw span{position:absolute;left:0;top:0;white-space:nowrap;transition:transform .8s var(--ease),opacity .8s}
+.ticker .sq{width:7px;height:7px;border-radius:2px;background:var(--orange);flex:none}
+.cta{display:flex;align-items:center;gap:10px}
+.talk{height:44px;padding:0 20px 0 18px;border-radius:44px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;letter-spacing:-.005em;transition:transform .5s var(--ease)}
+.talk .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 0 rgba(255,90,31,.6);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,31,.55)}70%{box-shadow:0 0 0 9px rgba(255,90,31,0)}100%{box-shadow:0 0 0 0 rgba(255,90,31,0)}}
+.talk .ar{display:inline-block;transition:transform .5s var(--ease)}
+.talk:hover .ar{transform:translate(2px,-2px)}
+.mbtn{width:44px;height:44px;border-radius:50%;background:var(--paper);display:grid;place-items:center;transition:background .3s,transform .6s var(--ease);box-shadow:0 1px 0 rgba(18,18,18,.08)}
+.mbtn .g4{display:grid;grid-template-columns:repeat(2,6px);gap:4px;transition:transform .6s var(--ease)}
+.mbtn .g4 i{width:6px;height:6px;border-radius:2px;background:var(--ink);transition:transform .5s var(--ease),border-radius .5s}
+.mbtn:hover .g4 i:nth-child(1){transform:translate(-1px,-1px)}
+.mbtn:hover .g4 i:nth-child(4){transform:translate(1px,1px)}
+body.menu-open .mbtn .g4{transform:rotate(45deg)}
+body.menu-open .mbtn .g4 i{border-radius:50%}
+.chrome.dark{color:var(--paper)}
+.chrome.dark .talk{background:var(--paper);color:var(--ink)}
+
+/* menu */
+#menu{position:fixed;z-index:49;top:100px;right:var(--g);width:min(440px,calc(100vw - 2*var(--g)));background:var(--paper);border-radius:22px;padding:10px;box-shadow:0 30px 80px -30px rgba(18,18,18,.35);transform-origin:100% 0;transform:scale(.92) translateY(-8px);opacity:0;visibility:hidden;transition:transform .55s var(--ease),opacity .35s,visibility 0s .55s}
+body.menu-open #menu{transform:none;opacity:1;visibility:visible;transition:transform .55s var(--ease),opacity .25s,visibility 0s}
+#menu .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#menu .tile{position:relative;height:112px;border-radius:14px;background:var(--bone);padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:background .35s}
+#menu .tile b{font-weight:500;font-size:28px;letter-spacing:-.04em;line-height:1}
+#menu .tile .mono{color:var(--mute)}
+#menu .tile:hover{background:var(--ink);color:var(--paper)}
+#menu .tile:hover .mono{color:var(--orange)}
+#menu .tile.on::after{content:"";position:absolute;right:16px;top:16px;width:8px;height:8px;border-radius:2px;background:var(--orange)}
+#menu .mrow{margin-top:8px;display:flex;justify-content:space-between;align-items:center;border-radius:14px;background:var(--ink);color:var(--paper);padding:14px 16px}
+
+/* gauge */
+.gauge{position:fixed;right:22px;bottom:28px;z-index:40;display:flex;align-items:flex-end;gap:10px;color:var(--ink);transition:color .4s;pointer-events:none}
+.gauge .trk{width:2px;height:64px;background:rgba(18,18,18,.14);border-radius:2px;position:relative;overflow:hidden}
+.gauge .trk i{position:absolute;left:0;top:0;width:2px;height:100%;background:currentColor;transform-origin:50% 0;transform:scaleY(0)}
+.gauge.dark{color:var(--paper)}
+.gauge.dark .trk{background:rgba(255,255,255,.18)}
+
+main{position:relative;z-index:2}
+#ribbon{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:100vh;min-height:620px;padding:120px var(--g) 0}
+.win{position:relative;height:calc(100% - 72px);border-radius:var(--r);background:var(--win);overflow:hidden;transform-origin:50% 40%}
+.win canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.win .hint{position:absolute;right:22px;bottom:20px;display:flex;gap:8px;pointer-events:none}
+.win .hint span{height:30px;padding:0 12px;border-radius:30px;display:flex;align-items:center;background:rgba(247,245,240,.1);color:rgba(247,245,240,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.win .hint span b{width:6px;height:6px;border-radius:2px;background:var(--orange);margin-right:8px}
+.win .corner{position:absolute;left:22px;top:20px;color:rgba(247,245,240,.6);pointer-events:none}
+.tab{position:absolute;left:var(--g);bottom:72px;padding:26px 30px 0 0;pointer-events:none;z-index:2}
+.tab h1{font-weight:500;font-size:clamp(34px,4.1vw,60px);line-height:.98;letter-spacing:-.045em}
+.tab h1 em{font-style:normal;color:var(--orange)}
+.hrow{position:absolute;left:var(--g);right:var(--g);bottom:0;height:72px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center}
+.hrow>div{display:flex;align-items:center;gap:10px}
+.hrow>div:nth-child(2),.hrow>div:nth-child(3){justify-content:center}
+.hrow>div:last-child{justify-content:flex-end}
+.hrow .bk{width:7px;height:7px;border-radius:2px;background:var(--ink)}
+.hrow .bk.o{background:var(--orange)}
+.hrow .scroll{display:flex;gap:6px;align-items:center}
+.hrow .scroll i{display:block;width:10px;height:14px;position:relative;overflow:hidden}
+.hrow .scroll i::before{content:"↓";position:absolute;left:0;top:0;font-style:normal;animation:dn 1.6s var(--ease) infinite}
+@keyframes dn{0%{transform:translateY(-100%)}50%{transform:none}100%{transform:translateY(100%)}}
+
+/* ---------- reveal lines ---------- */
+.ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.ln>span{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--ease)}
+.in .ln>span{transform:none}
+.in .ln:nth-child(2)>span{transition-delay:.08s}
+.in .ln:nth-child(3)>span{transition-delay:.16s}
+.fade{opacity:0;transform:translateY(24px);transition:opacity 1s var(--ease),transform 1.1s var(--ease)}
+.in .fade,.fade.in{opacity:1;transform:none}
+
+/* ---------- statement & ribbon rider ---------- */
+.stmt{position:relative;padding:18vh var(--g) 14vh}
+.big{font-weight:400;font-size:clamp(50px,9.4vw,136px);line-height:.98;letter-spacing:-.05em}
+.stmt .big .ln:nth-child(2){padding-left:18vw}
+.cols{display:grid;grid-template-columns:49fr 51fr;margin-top:clamp(40px,8vh,96px);gap:24px}
+.cols .txt{max-width:620px}
+.lead{font-size:clamp(18px,1.46vw,21px);line-height:1.45;letter-spacing:-.012em;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 24px 0 22px;border-radius:48px;background:var(--paper);font-size:14px;font-weight:500;margin-top:32px;transition:background .35s,color .35s;box-shadow:0 1px 0 rgba(18,18,18,.04)}
+.pill i{width:7px;height:7px;border-radius:2px;background:var(--ink);transition:transform .5s var(--ease),background .3s}
+.pill:hover{background:var(--ink);color:var(--paper)}
+.pill:hover i{background:var(--orange);transform:rotate(45deg)}
+.rider{position:fixed;left:0;top:0;z-index:3;width:clamp(240px,24vw,340px);border-radius:16px;padding:18px 20px;pointer-events:none;opacity:0;will-change:transform;box-shadow:0 30px 60px -30px rgba(18,18,18,.4);background:var(--ink);color:var(--paper)}
+.rider .rl{color:var(--orange);display:block;margin-bottom:6px}
+.rider .rval{font-size:28px;font-weight:500;letter-spacing:-.04em;line-height:1.05}
+.rider .rsub{font-size:12px;color:rgba(247,245,240,.65);margin-top:6px}
+.stmt-spacer{height:clamp(140px,18vw,260px)}
+
+/* ---------- HealthPulse Workspace (Bone / Paper / Ink / Orange) ---------- */
+.ws-section{position:relative;padding:8vh var(--g) 12vh}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:40px;flex-wrap:wrap}
+.shead h2{font-weight:400;font-size:clamp(42px,5.2vw,76px);letter-spacing:-.05em;line-height:.95}
+.shead h2 sup{font-family:var(--mono);font-size:13px;letter-spacing:0;vertical-align:top;position:relative;top:.5em;margin-left:8px;color:var(--orange)}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.kcard{background:var(--paper);border-radius:var(--r);padding:22px 24px;border:1px solid rgba(18,18,18,.08)}
+.kcard .kval{font-size:clamp(30px,3vw,42px);font-weight:500;letter-spacing:-.04em;line-height:1.1;margin-top:8px}
+.kcard .ksub{color:var(--mute);margin-top:6px;font-size:12px}
+.kcard.accent .kval{color:var(--orange)}
+
+.ws-grid{display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:start}
+.panel{background:var(--paper);border-radius:var(--r);padding:28px;border:1px solid rgba(18,18,18,.08)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid rgba(18,18,18,.1)}
+.panel-head h3{font-size:22px;font-weight:500;letter-spacing:-.03em}
+
+.fld{margin-bottom:16px}
+.fld label{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-2);margin-bottom:6px}
+.fld input,.fld select{width:100%;height:42px;padding:0 14px;border-radius:12px;background:var(--bone);border:1px solid rgba(18,18,18,.12);font:inherit;font-size:14px;color:var(--ink);outline:none;transition:border-color .25s,background .25s}
+.fld input:focus,.fld select:focus{border-color:var(--orange);background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip-btn{height:28px;padding:0 11px;border-radius:28px;background:var(--bone);border:1px solid rgba(18,18,18,.1);font-size:12px;color:var(--ink-2);transition:background .25s,color .25s}
+.chip-btn:hover{background:var(--ink);color:var(--paper)}
+.sev-box{background:var(--bone);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.sev-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sev-badge{padding:3px 10px;border-radius:20px;font-family:var(--mono);font-size:11px;background:var(--ink);color:var(--paper)}
+.sev-badge.high{background:var(--orange);color:#fff}
+input[type=range]{width:100%;accent-color:var(--orange);cursor:pointer}
+details.ctx{background:var(--bone);border-radius:14px;margin-bottom:18px;border:1px solid rgba(18,18,18,.08)}
+details.ctx summary{padding:12px 16px;font-size:13px;font-weight:500;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.ctx[open] summary{border-bottom:1px solid rgba(18,18,18,.08)}
+details.ctx .ctx-body{padding:14px 16px 4px}
+.btn-primary{width:100%;height:48px;border-radius:48px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .3s,transform .3s var(--ease)}
+.btn-primary:hover{background:var(--orange);color:#fff;transform:translateY(-1px)}
+.btn-sm{height:34px;padding:0 14px;border-radius:34px;background:var(--bone);border:1px solid rgba(18,18,18,.12);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:background .25s,color .25s}
+.btn-sm:hover{background:var(--ink);color:var(--paper)}
+
+.chart-wrap{position:relative;height:210px;background:var(--bone);border-radius:14px;padding:12px;border:1px solid rgba(18,18,18,.08)}
+#trendChartCanvas{width:100%;height:100%}
+
+/* ---------- History (Grid / Index toggle like Blockhaus Work) ---------- */
+.work{position:relative;padding:10vh var(--g) 14vh}
+.whead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:44px;flex-wrap:wrap}
+.whead h2{font-weight:400;font-size:clamp(42px,5.2vw,76px);letter-spacing:-.05em;line-height:.95}
+.whead h2 sup{font-family:var(--mono);font-size:13px;letter-spacing:0;vertical-align:top;position:relative;top:.5em;margin-left:8px;color:var(--orange)}
+.whead .r{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.tog{display:flex;background:var(--paper);border-radius:44px;padding:4px;position:relative;border:1px solid rgba(18,18,18,.08)}
+.tog button{position:relative;z-index:1;height:36px;padding:0 18px;border-radius:36px;font-size:13px;font-weight:500;transition:color .4s}
+.tog button.on{color:var(--paper)}
+.tog .kn{position:absolute;top:4px;left:4px;height:36px;border-radius:36px;background:var(--ink);transition:transform .55s var(--ease),width .55s var(--ease)}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:28px;padding:14px 18px;background:var(--paper);border-radius:16px;border:1px solid rgba(18,18,18,.08)}
+.search-in{height:38px;padding:0 14px;border-radius:38px;background:var(--bone);border:1px solid rgba(18,18,18,.1);font:inherit;font-size:13px;min-width:220px;flex:1;max-width:340px;outline:none}
+.search-in:focus{border-color:var(--orange)}
+.fgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fbtn{height:32px;padding:0 12px;border-radius:32px;font-size:12px;font-weight:500;background:var(--bone);color:var(--ink-2);transition:background .25s,color .25s}
+.fbtn.on{background:var(--ink);color:var(--paper)}
+
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.scard{background:var(--paper);border-radius:var(--r);padding:22px;border:1px solid rgba(18,18,18,.08);display:flex;flex-direction:column;justify-content:space-between;gap:14px;transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+.scard:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px rgba(18,18,18,.28)}
+.scard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.scard h4{font-size:24px;font-weight:500;letter-spacing:-.035em;text-transform:capitalize}
+.scard .meta-line{color:var(--mute);font-size:12px;margin-top:4px}
+.scard .actions{display:flex;gap:8px;padding-top:12px;border-top:1px solid rgba(18,18,18,.08)}
+
+.index{display:none;border-top:1px solid rgba(18,18,18,.14)}
+.work.list .cards-grid{display:none}
+.work.list .index{display:block}
+.irow{display:grid;grid-template-columns:110px 1.2fr 100px 1.2fr 130px;align-items:center;min-height:78px;padding:10px 12px;border-bottom:1px solid rgba(18,18,18,.14);position:relative;transition:color .3s;gap:12px}
+.irow b{font-weight:400;font-size:clamp(20px,2vw,28px);letter-spacing:-.035em;text-transform:capitalize;transition:transform .5s var(--ease)}
+.irow::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-1px;background:var(--ink);transform:scaleY(0);transform-origin:50% 100%;transition:transform .45s var(--ease);z-index:-1}
+.irow:hover{color:var(--paper)}
+.irow:hover::before{transform:none}
+.irow:hover b{transform:translateX(8px)}
+.irow .r-act{display:flex;gap:8px;justify-content:flex-end}
+.irow:hover .btn-sm{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.2)}
+
+/* ---------- Statement 2 & Report ---------- */
+.stmt2{position:relative;padding:10vh var(--g) 16vh}
+.stmt2 .big{font-size:clamp(42px,7.4vw,106px)}
+.report-box{background:var(--paper);border-radius:var(--r);padding:26px;border:1px solid rgba(18,18,18,.08);margin-top:32px}
+.report-pre{background:var(--ink);color:var(--bone);border-radius:14px;padding:20px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-x:auto;margin-top:16px}
+
+/* ---------- finale ---------- */
+.fin{position:relative;height:480vh;background:#0E0E10;color:var(--paper)}
+.fin .stick{position:sticky;top:0;height:100vh;overflow:hidden}
+.fin canvas{position:absolute;inset:0;width:100%;height:100%}
+.fin .kin{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.fin .kin .blk{text-align:center;font-weight:500;font-size:clamp(22px,2.6vw,38px);letter-spacing:-.02em;line-height:1.12;text-transform:uppercase}
+.fin .kin .kw{display:inline-block;will-change:transform;white-space:pre}
+.fin .cap{position:absolute;left:var(--g);bottom:36px;display:flex;gap:24px;color:rgba(247,245,240,.62)}
+.fin .cap b{color:var(--orange);font-weight:500}
+.fin .end{position:absolute;left:var(--g);right:var(--g);bottom:96px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;opacity:0}
+.fin .end h3{font-weight:400;font-size:clamp(40px,5.4vw,80px);letter-spacing:-.05em;line-height:.98}
+.fin .end h3 em{font-style:normal;color:var(--orange)}
+.fin .flood{position:absolute;inset:0;background:var(--orange);clip-path:circle(0% at 50% 46%);pointer-events:none;z-index:5}
+.fin .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.fin .grain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+@keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-8%,4%)}50%{transform:translate(5%,-6%)}75%{transform:translate(-3%,7%)}100%{transform:translate(0,0)}}
+
+/* ---------- footer ---------- */
+.foot{position:relative;z-index:3;background:var(--orange);padding-top:0;margin-top:-60vh}
+.fpanel{position:relative;background:var(--orange);color:var(--ink);padding:120px var(--g) 36px;overflow:hidden}
+.fpanel .ask{display:flex;align-items:center;gap:12px}
+.fpanel .ask i{width:8px;height:8px;border-radius:2px;background:var(--ink)}
+.lets{display:block;margin-top:28px;font-weight:500;font-size:clamp(58px,13.8vw,196px);letter-spacing:-.065em;line-height:.9;white-space:nowrap}
+.lets .ch{display:inline-block;overflow:hidden;vertical-align:top;height:.98em}
+.lets .ch>span{display:block;transition:transform .7s var(--ease)}
+.lets .ch>span::after{content:attr(data-c);display:block}
+.lets:hover .ch>span{transform:translateY(-50%)}
+.lets .ch.sp{width:.24em}
+.fgrid{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:30px;margin-top:96px;padding-top:28px;border-top:1px solid rgba(18,18,18,.25)}
+.fgrid h4{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.02em;text-transform:uppercase;margin-bottom:14px;opacity:.7}
+.fgrid p,.fgrid a,.fgrid button.flink{display:block;font-size:16px;line-height:1.5;letter-spacing:-.01em;text-align:left}
+.fgrid a,.fgrid button.flink{width:max-content;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .5s var(--ease)}
+.fgrid a:hover,.fgrid button.flink:hover{background-size:100% 1px}
+.fbase{display:flex;justify-content:space-between;margin-top:80px;gap:16px;flex-wrap:wrap}
+.fbase .glyph i{background:var(--ink)}
+.fbase .glyph i:nth-child(2){background:var(--paper)}
+
+/* ---------- modals & toast ---------- */
+.modal-bg{position:fixed;inset:0;z-index:90;background:rgba(18,18,18,.72);backdrop-filter:blur(6px);display:none;place-items:center;padding:16px}
+.modal-bg.open{display:grid}
+.modal-card{width:min(520px,100%);background:var(--paper);color:var(--ink);border-radius:var(--r);padding:26px;box-shadow:0 30px 90px -20px rgba(0,0,0,.5);max-height:90vh;overflow-y:auto}
+.body-part{cursor:pointer;transition:fill .2s,stroke .2s;fill:#E4E0D7;stroke:#77736B}
+.body-part:hover,.body-part.active{fill:var(--orange);stroke:var(--ink)}
+#toast{position:fixed;left:var(--g);bottom:28px;z-index:95;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:40px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:10px;transform:translateY(80px);opacity:0;pointer-events:none;transition:transform .4s var(--ease),opacity .3s}
+#toast.on{transform:none;opacity:1}
+#toast.err{background:var(--orange);color:#fff}
+
+/* ---------- no-webgl ---------- */
+.nogl .win canvas,.nogl .fin canvas{display:none}
+.nogl .fin .stick{background:#0E0E10}
+.nogl .fin .end{opacity:1}
+.nogl .win .hint{display:none}
+.boot-fail .ln>span,.boot-fail .fade{transform:none;opacity:1}
+
+/* ---------- responsive ---------- */
+@media (max-width:1024px){
+  .ticker{display:none}
+  .ws-grid{grid-template-columns:1fr}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:900px){
+  .cols,.stmt2 .cols{grid-template-columns:1fr}
+  .stmt-spacer{height:220px}
+  .fgrid{grid-template-columns:1fr 1fr}
+  .irow{grid-template-columns:90px 1fr 76px 110px}
+  .irow .itrig{display:none}
+}
+@media (max-width:760px){
+  :root{--r:14px}
+  .chrome{padding-top:20px;height:84px}
+  .wm{font-size:22px}
+  .talk{display:none}
+  #menu{top:74px}
+  .hero{padding-top:84px;min-height:540px;height:100svh}
+  .win{height:calc(100% - 64px)}
+  .tab{bottom:64px;padding:18px 18px 0 0}
+  .tab h1{font-size:30px}
+  .hrow{height:64px;grid-template-columns:1fr}
+  .hrow>div:nth-child(2),.hrow>div:nth-child(3),.hrow>div:nth-child(4){display:none}
+  .win .hint{display:none}
+  .stmt{padding-top:12vh}
+  .stmt .big .ln:nth-child(2){padding-left:0}
+  .kpi-strip{grid-template-columns:1fr}
+  .irow{grid-template-columns:1fr 70px 100px}
+  .irow .idate{display:none}
+  .fin{height:400vh}
+  .fin .end{flex-direction:column;align-items:flex-start;gap:12px;bottom:110px}
+  .fin .cap{flex-direction:column;gap:6px}
+  .fgrid{grid-template-columns:1fr;gap:28px;margin-top:64px}
+  .fpanel{padding-top:80px}
+  .gauge{right:12px;bottom:16px}
+  .gauge .trk{height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ln>span,.fade{transition:none!important;transform:none!important;opacity:1!important}
+}
+</style>
+<script>
+window.__t0 = performance.now();
+(function(){ try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) document.documentElement.classList.add('nogl'); } catch (e) { document.documentElement.classList.add('nogl'); } })();
+setTimeout(function(){
+  if (window.__booted || window.__lifted) return;
+  document.documentElement.classList.add('nogl', 'boot-fail');
+  var l = document.getElementById('loader');
+  if (l) { l.style.transition = 'opacity .6s'; l.style.opacity = '0'; setTimeout(function(){ l.style.display = 'none'; }, 650); }
+  document.body && document.body.classList.remove('locked');
+  window.__lifted = 'watchdog';
+}, 8000);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+</head>
+<body class="locked">
+
+<div id="loader" aria-hidden="true">
+  <div class="stack"><i class="blk"></i><i class="blk"></i><i class="blk"></i><i class="blk"></i></div>
+  <div class="lnote mono">HealthPulse <b>/</b> stacking the vitals</div>
+  <div class="lcount"><span class="dg"><i>0</i></span><span class="dg"><i>0</i></span><span class="dg"><i>0</i></span></div>
+  <div class="lwipe"></div>
+</div>
+
+<header class="chrome" id="chrome">
+  <a href="#top" class="wm" aria-label="HealthPulse home"><span class="glyph"><i></i><i></i><i></i><i></i></span>healthpulse</a>
+  <div class="ticker mono"><span class="sq"></span><span class="tw" id="tick"><span>Synced to local symptoms.json</span></span></div>
+  <div class="cta">
+    <a href="#logger" class="talk"><span class="dot"></span>Log a symptom <span class="ar">↗</span></a>
+    <button class="mbtn" id="mbtn" aria-label="Menu" aria-expanded="false"><span class="g4"><i></i><i></i><i></i><i></i></span></button>
+  </div>
+</header>
+
+<nav id="menu" aria-label="Main">
+  <div class="tiles">
+    <a class="tile on" href="#top"><span class="mono">01 / Toybox</span><b>Hero</b></a>
+    <a class="tile" href="#logger"><span class="mono">02 / Track</span><b>Logger</b></a>
+    <a class="tile" href="#work"><span class="mono">03 / History</span><b>Records</b></a>
+    <a class="tile" href="#report"><span class="mono">04 / Insights</span><b>Report</b></a>
+  </div>
+  <a class="mrow" href="#contact"><span class="mono">Export TXT · CSV · Backup JSON</span><span>↗</span></a>
+</nav>
+
+<canvas id="ribbon" aria-hidden="true"></canvas>
+<div class="rider" id="rider">
+  <span class="rl mono">7-Day Health Status</span>
+  <div class="rval" id="riderVal">0 entries</div>
+  <div class="rsub" id="riderSub">Avg severity: -- / 10</div>
+</div>
+
+<div class="gauge mono" id="gauge"><span id="gnum">000</span><span class="trk"><i id="gbar"></i></span></div>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="win" id="win">
+      <canvas id="heroCanvas"></canvas>
+      <div class="corner mono">Fig. 00: the vitals toybox</div>
+      <div class="hint mono"><span><b></b>push</span><span>click to scatter</span><span>press to shove</span></div>
+    </div>
+    <div class="tab"><h1 class="in"><span class="ln"><span>Play-grade care</span></span><span class="ln"><span>for <em>curious</em> health.</span></span></h1></div>
+    <div class="hrow mono">
+      <div><span class="bk o"></span>Tracker: Personal / Local</div>
+      <div><span class="bk"></span>JSON · CSV · TXT</div>
+      <div id="heroTrendMeta"><span class="bk"></span>Status: Ready</div>
+      <div class="scroll">Scroll <i></i></div>
+    </div>
+  </section>
+
+  <!-- STATEMENT + RIBBON -->
+  <section class="stmt" id="studio">
+    <h2 class="big rv"><span class="ln"><span>Serious tracking,</span></span><span class="ln"><span>built for clarity.</span></span></h2>
+    <div class="cols">
+      <div class="stmt-spacer"></div>
+      <div class="txt rv">
+        <p class="lead fade">HealthPulse turns daily symptom logging into something tactile and clear. Record symptoms, severity, triggers, medications, and vitals — all stored locally in <code>symptoms.json</code> with instant 7-day trend analysis.</p>
+        <a href="#logger" class="pill fade"><i></i>Log today's check-in</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEALTHPULSE LOGGER & TREND WORKSPACE -->
+  <section class="ws-section" id="logger">
+    <div class="shead">
+      <h2 class="rv"><span class="ln"><span>Daily check-in<sup>(LIVE)</sup></span></span></h2>
+      <div class="mono" style="color:var(--ink-2)" id="syncLabel">Synced to symptoms.json</div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kcard">
+        <div class="mono" style="color:var(--mute)">Total Entries</div>
+        <div class="kval" id="statTotal">0</div>
+        <div class="ksub" id="statMostFreq">Most frequent: --</div>
+      </div>
+      <div class="kcard">
+        <div class="mono" style="color:var(--mute)">Unique Symptoms</div>
+        <div class="kval" id="statUnique">0</div>
+        <div class="ksub" id="statPeakTime">Peak time: --</div>
+      </div>
+      <div class="kcard accent">
+        <div class="mono" style="color:var(--mute)">Average Severity</div>
+        <div class="kval" id="statAvg">0.00</div>
+        <div class="ksub" id="statVitality">Vitality Index: 100%</div>
+      </div>
+      <div class="kcard">
+        <div class="mono" style="color:var(--mute)">7-Day Trend</div>
+        <div class="kval" id="statTrend" style="font-size:24px">Stable</div>
+        <div class="ksub" id="statTrendSub">0 logs in last 7 days</div>
+      </div>
+    </div>
+
+    <div class="ws-grid">
+      <!-- FORM -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Log Symptom</h3>
+          <button type="button" class="btn-sm" id="openBodyBtn">Body Map</button>
+        </div>
+
+        <form id="quickLogForm">
+          <div class="fld">
+            <label for="quickSymptom">Symptom Name *</label>
+            <input type="text" id="quickSymptom" list="symptomSuggestions" required placeholder="e.g., headache, fatigue, cough">
+            <datalist id="symptomSuggestions">
+              <option value="headache"></option><option value="migraine"></option><option value="fatigue"></option>
+              <option value="cough"></option><option value="fever"></option><option value="nausea"></option>
+              <option value="sore throat"></option><option value="back pain"></option>
+            </datalist>
+            <div class="chips">
+              <button type="button" class="chip-btn" data-sym="headache" data-sev="6">Headache</button>
+              <button type="button" class="chip-btn" data-sym="fatigue" data-sev="5">Fatigue</button>
+              <button type="button" class="chip-btn" data-sym="cough" data-sev="4">Cough</button>
+              <button type="button" class="chip-btn" data-sym="fever" data-sev="7">Fever</button>
+              <button type="button" class="chip-btn" data-sym="nausea" data-sev="6">Nausea</button>
+            </div>
+          </div>
+
+          <div class="row2 fld">
+            <div>
+              <label for="quickDate">Date</label>
+              <input type="date" id="quickDate" required>
+            </div>
+            <div>
+              <label for="quickTimeOfDay">Time of Day</label>
+              <select id="quickTimeOfDay">
+                <option value="Morning">Morning</option>
+                <option value="Afternoon">Afternoon</option>
+                <option value="Evening">Evening</option>
+                <option value="Night">Night</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sev-box">
+            <div class="sev-top">
+              <span class="mono" style="color:var(--ink-2)">Severity (1–10)</span>
+              <span class="sev-badge" id="painBadge">5 / 10 · Moderate</span>
+            </div>
+            <input type="range" id="quickSeverity" min="1" max="10" value="5">
+          </div>
+
+          <details class="ctx">
+            <summary><span>+ Triggers, Medication, Vitals &amp; Notes</span><span class="mono">Optional</span></summary>
+            <div class="ctx-body">
+              <div class="fld">
+                <label for="quickTriggers">Triggers</label>
+                <input type="text" id="quickTriggers" placeholder="e.g., poor sleep, stress, screen time">
+                <div class="chips">
+                  <button type="button" class="chip-btn trig-btn" data-trig="poor sleep">+ Poor Sleep</button>
+                  <button type="button" class="chip-btn trig-btn" data-trig="stress">+ Stress</button>
+                  <button type="button" class="chip-btn trig-btn" data-trig="screen time">+ Screen Time</button>
+                  <button type="button" class="chip-btn trig-btn" data-trig="dehydration">+ Dehydration</button>
+                </div>
+              </div>
+              <div class="row2 fld">
+                <div><label for="quickMedication">Medication / Remedy</label><input type="text" id="quickMedication" placeholder="e.g., Ibuprofen"></div>
+                <div>
+                  <label for="quickRelief">Relief Outcome</label>
+                  <select id="quickRelief"><option value="N/A">N/A</option><option value="Yes">Yes</option><option value="Partial">Partial</option><option value="No">No</option></select>
+                </div>
+              </div>
+              <div class="row2 fld">
+                <div><label for="quickBpm">Heart Rate (BPM)</label><input type="number" id="quickBpm" min="30" max="220" placeholder="e.g., 74"></div>
+                <div><label for="quickTemp">Temperature</label><input type="text" id="quickTemp" placeholder="e.g., 98.6F"></div>
+              </div>
+              <div class="fld"><label for="quickNotes">Notes</label><input type="text" id="quickNotes" placeholder="Additional context..."></div>
+            </div>
+          </details>
+
+          <button type="submit" class="btn-primary">+ Save Symptom Entry</button>
+        </form>
+      </div>
+
+      <!-- CHART & VITALS -->
+      <div class="panel" style="display:flex;flex-direction:column;gap:20px">
+        <div class="panel-head" style="margin-bottom:0">
+          <div>
+            <h3>Severity Trajectory</h3>
+            <p class="mono" style="color:var(--mute);margin-top:4px">Last 12 logged entries (1–10 scale)</p>
+          </div>
+          <div class="mono" style="color:var(--ink-2)">
+            BPM: <b id="bpmVal">--</b> · Temp: <b id="tempVal">--</b>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="trendChartCanvas"></canvas></div>
+        <div class="row3" style="padding-top:4px">
+          <div style="background:var(--bone);padding:12px 14px;border-radius:12px">
+            <div class="mono" style="color:var(--mute)">Top Trigger</div>
+            <div id="insightTopTrigger" style="font-weight:500;font-size:15px;margin-top:4px;text-transform:capitalize">--</div>
+          </div>
+          <div style="background:var(--bone);padding:12px 14px;border-radius:12px">
+            <div class="mono" style="color:var(--mute)">Peak Time</div>
+            <div id="insightPeakTime" style="font-weight:500;font-size:15px;margin-top:4px">--</div>
+          </div>
+          <div style="background:var(--bone);padding:12px 14px;border-radius:12px">
+            <div class="mono" style="color:var(--mute)">7-Day Status</div>
+            <div id="insightTrendShort" style="font-weight:500;font-size:15px;margin-top:4px">Ready</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY (GRID / INDEX TOGGLE) -->
+  <section class="work" id="work">
+    <div class="whead">
+      <h2 class="rv"><span class="ln"><span>Symptom history<sup id="histSup">(00)</sup></span></span></h2>
+      <div class="r">
+        <div class="tog" id="tog"><span class="kn" id="kn"></span><button class="on" data-v="grid">Cards</button><button data-v="list">Index</button></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" class="search-in" placeholder="Search symptom, trigger, medication, notes...">
+      <div class="fgroup">
+        <button class="fbtn on" data-f="all">All</button>
+        <button class="fbtn" data-f="mild">Mild (1–3)</button>
+        <button class="fbtn" data-f="moderate">Mod (4–6)</button>
+        <button class="fbtn" data-f="severe">Severe (7–10)</button>
+      </div>
+      <div class="fgroup">
+        <button class="btn-sm" id="expTxtBtn">Export TXT</button>
+        <button class="btn-sm" id="expCsvBtn">Export CSV</button>
+        <button class="btn-sm" id="expJsonBtn">Backup JSON</button>
+        <label class="btn-sm" style="cursor:pointer">Restore<input type="file" id="importJsonInput" accept=".json" style="display:none"></label>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="grid"></div>
+    <div class="index" id="index"></div>
+  </section>
+
+  <!-- STATEMENT 2 + REPORT -->
+  <section class="stmt2" id="report">
+    <h2 class="big rv"><span class="ln"><span>Patterns worth</span></span><span class="ln"><span>spotting, before</span></span><span class="ln"><span>they repeat.</span></span></h2>
+    <div class="report-box fade">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div>
+          <h3 style="font-size:20px;font-weight:500">Clinical Summary Report</h3>
+          <p class="mono" style="color:var(--mute);margin-top:4px">Generated live from your local records · For personal tracking only</p>
+        </div>
+        <div class="fgroup">
+          <button class="btn-sm" id="repTxtBtn">Download health_report.txt</button>
+          <button class="btn-sm" id="repCsvBtn">Download symptoms.csv</button>
+        </div>
+      </div>
+      <pre class="report-pre" id="summaryReportPre">Loading summary...</pre>
+    </div>
+  </section>
+
+  <!-- FINALE: 58-BLOCK HOUSE + STORM + HALO + ORANGE FLOOD -->
+  <section class="fin" id="fin">
+    <div class="stick">
+      <canvas id="finCanvas"></canvas>
+      <div class="vig"></div>
+      <div class="kin"><div class="blk" id="kin"></div></div>
+      <div class="end" id="fend">
+        <h3>Fifty-eight blocks.<br>Zero <em>glue.</em></h3>
+        <p class="mono" style="max-width:280px;line-height:1.6;color:rgba(247,245,240,.7)">Every piece you just watched land was drawn in your browser, live, as you scrolled.</p>
+      </div>
+      <div class="cap mono"><span><b>■</b> Fig. 01: the haus</span><span id="fcount">00 / 58 blocks placed</span></div>
+      <div class="grain"></div>
+      <div class="flood" id="flood"></div>
+    </div>
+  </section>
+
+  <!-- ORANGE FOOTER -->
+  <footer class="foot" id="contact">
+    <div class="fpanel">
+      <div class="ask mono"><i></i>For personal tracking only · not medical advice</div>
+      <a href="#logger" class="lets" id="lets" aria-label="Stay healthy!">Stay healthy!</a>
+      <div class="fgrid">
+        <div><h4>HealthPulse</h4><p>Local-first Symptom &amp; Vitals Studio<br>Data file: <code>symptoms.json</code><br>Pure Python 3 + Three.js</p></div>
+        <div><h4>Quick Jump</h4><a href="#top">Toybox Hero</a><a href="#logger">Log Symptom</a><a href="#work">History</a><a href="#report">Summary Report</a></div>
+        <div><h4>Exports</h4><button class="flink" id="footTxtBtn">Download TXT Report</button><button class="flink" id="footCsvBtn">Download CSV Data</button><button class="flink" id="footJsonBtn">Backup JSON</button></div>
+        <div><h4>Notice</h4><p style="font-size:14px;line-height:1.5">This tool is designed for personal health journaling and pattern tracking. Always consult a qualified clinician for medical advice.</p></div>
+      </div>
+      <div class="fbase mono">
+        <span class="wm" style="font-size:13px;line-height:1;gap:10px;letter-spacing:.02em"><span class="glyph"><i></i><i></i><i></i><i></i></span>© <span id="yr">2026</span> HealthPulse</span>
+        <span>Built with tactile blocks</span>
+        <a href="#top">Back to the toybox ↑</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<!-- BODY MAP MODAL -->
+<div class="modal-bg" id="bodyMapModal">
+  <div class="modal-card" style="width:min(340px,100%)">
+    <div class="panel-head" style="margin-bottom:12px">
+      <h3>Select Body Region</h3>
+      <button type="button" id="closeBodyBtn" style="font-size:20px">&times;</button>
+    </div>
+    <div style="display:flex;justify-content:center;padding:8px 0">
+      <svg viewBox="0 0 200 320" style="width:170px;height:260px">
+        <path id="part-head" class="body-part" data-sym="headache" d="M100 20 C85 20 85 45 85 52 C85 64 92 72 100 72 C108 72 115 64 115 52 C115 45 115 20 100 20 Z" />
+        <path id="part-throat" class="body-part" data-sym="sore throat" d="M93 72 L107 72 L109 82 L91 82 Z" />
+        <path id="part-chest" class="body-part" data-sym="cough" d="M74 84 L126 84 L122 130 L78 130 Z" />
+        <path id="part-abdomen" class="body-part" data-sym="nausea" d="M78 132 L122 132 L118 175 L82 175 Z" />
+        <path id="part-left-arm" class="body-part" data-sym="joint pain" d="M72 86 L56 125 L50 165 L57 167 L65 130 L74 95 Z" />
+        <path id="part-right-arm" class="body-part" data-sym="joint pain" d="M128 86 L144 125 L150 165 L143 167 L135 130 L126 95 Z" />
+        <path id="part-pelvis" class="body-part" data-sym="back pain" d="M82 177 L118 177 L124 200 L76 200 Z" />
+        <path id="part-left-leg" class="body-part" data-sym="muscle fatigue" d="M78 202 L96 202 L92 255 L88 300 L76 300 L74 255 Z" />
+        <path id="part-right-leg" class="body-part" data-sym="muscle fatigue" d="M104 202 L122 202 L126 255 L124 300 L112 300 L108 255 Z" />
+      </svg>
+    </div>
+    <p class="mono" style="text-align:center;color:var(--mute)">Tap a region to pre-fill symptom</p>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal">
+  <div class="modal-card">
+    <div class="panel-head" style="margin-bottom:16px">
+      <h3>Update Symptom Entry</h3>
+      <button type="button" id="closeEditBtn" style="font-size:20px">&times;</button>
+    </div>
+    <form id="editForm">
+      <input type="hidden" id="editId">
+      <div class="row2 fld">
+        <div><label>Symptom</label><input type="text" id="editSymptom" required></div>
+        <div><label>Date</label><input type="date" id="editDate" required></div>
+      </div>
+      <div class="row2 fld">
+        <div><label>Severity: <span id="editSevVal">5</span>/10</label><input type="range" id="editSeverity" min="1" max="10" value="5"></div>
+        <div>
+          <label>Time of Day</label>
+          <select id="editTimeOfDay"><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option><option value="Night">Night</option></select>
+        </div>
+      </div>
+      <div class="row2 fld">
+        <div><label>Triggers</label><input type="text" id="editTriggers"></div>
+        <div><label>Medication</label><input type="text" id="editMedication"></div>
+      </div>
+      <div class="row3 fld">
+        <div><label>Relief</label><select id="editRelief"><option value="N/A">N/A</option><option value="Yes">Yes</option><option value="Partial">Partial</option><option value="No">No</option></select></div>
+        <div><label>BPM</label><input type="number" id="editBpm" min="30" max="220"></div>
+        <div><label>Temp</label><input type="text" id="editTemp"></div>
+      </div>
+      <div class="fld"><label>Notes</label><input type="text" id="editNotes"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button type="button" class="btn-sm" id="cancelEditBtn">Cancel</button>
+        <button type="submit" class="btn-primary" style="width:auto;padding:0 24px;height:40px">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"><span>✓</span><span id="toastMsg">Saved</span></div>
+
+<script type="module">
+let THREE, RoundedBoxGeometry, RoomEnvironment, EffectComposer, RenderPass, OutputPass, UnrealBloomPass, GTAOPass;
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const eo = t => 1 - Math.pow(1 - t, 3);
+const PHONE = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches && innerWidth < 900;
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let VW = innerWidth, VH = innerHeight;
+
+const C = { orange: 0xFF5A1F, bone: 0xE8E3D9, graphite: 0x5E5E63, black: 0x0C0C0D, lilac: 0xB8A6FF, lime: 0xD4FF3A };
+function canGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+const GL = canGL();
+if (!GL) document.documentElement.classList.add('nogl');
+
+/* ======================= HealthPulse App Logic ======================= */
+let symptomsData = [];
+let currentFilter = 'all';
+let summaryCache = null;
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function showToast(msg, isError = false) {
+  const t = $('#toast');
+  $('#toastMsg').textContent = msg;
+  t.classList.toggle('err', isError);
+  t.classList.add('on');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('on'), 3000);
+}
+
+function updatePainBadge(val) {
+  val = parseInt(val, 10);
+  const b = $('#painBadge');
+  const lbl = val <= 3 ? 'Mild' : val <= 6 ? 'Moderate' : 'Severe';
+  b.textContent = `${val} / 10 · ${lbl}`;
+  b.classList.toggle('high', val >= 7);
+}
+
+async function loadSymptoms() {
+  try {
+    const res = await fetch('/api/symptoms');
+    if (!res.ok) throw new Error();
+    symptomsData = await res.json();
+    $('#syncLabel').textContent = 'Synced to symptoms.json';
+  } catch (e) {
+    const cached = localStorage.getItem('healthpulse_local_data');
+    symptomsData = cached ? JSON.parse(cached) : [];
+    $('#syncLabel').textContent = 'Offline Browser Mode';
+  }
+  $('#histSup').textContent = `(${String(symptomsData.length).padStart(2, '0')})`;
+  renderWork();
+  drawTrendChart();
+  await loadSummary();
+}
+
+async function loadSummary() {
+  let s;
+  try {
+    const res = await fetch('/api/summary');
+    if (!res.ok) throw new Error();
+    s = await res.json();
+  } catch (e) {
+    const total = symptomsData.length;
+    const avg = total ? symptomsData.reduce((a, r) => a + r.severity, 0) / total : 0;
+    s = {
+      total_entries: total,
+      unique_symptoms: new Set(symptomsData.map(r => (r.symptom || '').toLowerCase())).size,
+      overall_avg: avg,
+      vitality_score: Math.max(10, Math.min(100, Math.round(100 - avg * 7.5))),
+      most_frequent: total ? symptomsData[0].symptom : 'None',
+      most_frequent_count: total ? 1 : 0,
+      peak_time: '--', top_trigger: '--', last_bpm: null, last_temp: null,
+      trend_status: 'stable', trend_message: 'Offline mode summary.', recent_count: total,
+      report_text: `Total Records: ${total}\nAverage Severity: ${avg.toFixed(2)}/10`
+    };
+  }
+  summaryCache = s;
+  $('#statTotal').textContent = s.total_entries;
+  $('#statUnique').textContent = s.unique_symptoms;
+  $('#statAvg').textContent = s.overall_avg.toFixed(2);
+  $('#statMostFreq').textContent = s.most_frequent !== 'None' ? `Top: ${s.most_frequent} (${s.most_frequent_count}x)` : 'Top: --';
+  $('#statPeakTime').textContent = `Peak time: ${s.peak_time || '--'}`;
+  $('#statVitality').textContent = `Vitality Index: ${s.vitality_score ?? 100}%`;
+  $('#bpmVal').textContent = s.last_bpm || '--';
+  $('#tempVal').textContent = s.last_temp || '--';
+  $('#insightTopTrigger').textContent = s.top_trigger || '--';
+  $('#insightPeakTime').textContent = s.peak_time || '--';
+  const tLabel = s.trend_status === 'improving' ? 'Improving' : s.trend_status === 'worse' ? 'Worsening' : 'Stable';
+  $('#statTrend').textContent = tLabel;
+  $('#insightTrendShort').textContent = tLabel;
+  $('#statTrendSub').textContent = `${s.recent_count} log(s) in last 7 days`;
+  $('#heroTrendMeta').innerHTML = `<span class="bk"></span>Trend: ${tLabel}`;
+  $('#riderVal').textContent = `${s.total_entries} ${s.total_entries === 1 ? 'entry' : 'entries'}`;
+  $('#riderSub').textContent = `Avg severity: ${s.overall_avg.toFixed(2)} / 10 · ${tLabel}`;
+  $('#summaryReportPre').textContent = s.report_text || '';
+}
+
+function renderWork() {
+  const grid = $('#grid'), index = $('#index');
+  const query = ($('#searchInput').value || '').trim().toLowerCase();
+  let filtered = symptomsData.slice();
+  if (currentFilter === 'mild') filtered = filtered.filter(r => r.severity <= 3);
+  else if (currentFilter === 'moderate') filtered = filtered.filter(r => r.severity >= 4 && r.severity <= 6);
+  else if (currentFilter === 'severe') filtered = filtered.filter(r => r.severity >= 7);
+  if (query) {
+    filtered = filtered.filter(r =>
+      (r.symptom || '').toLowerCase().includes(query) ||
+      (r.notes || '').toLowerCase().includes(query) ||
+      (r.triggers || '').toLowerCase().includes(query) ||
+      (r.medication || '').toLowerCase().includes(query)
+    );
+  }
+  filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id - a.id));
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:48px 20px;text-align:center;background:var(--paper);border-radius:var(--r);color:var(--mute)">No matching symptom records. Log one above to get started.</div>`;
+    index.innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(r => {
+    const high = r.severity >= 7;
+    const vitals = [r.bpm ? `${escapeHtml(r.bpm)} bpm` : '', r.temp ? escapeHtml(r.temp) : ''].filter(Boolean).join(' · ');
+    return `
+      <div class="scard">
+        <div>
+          <div class="scard-top">
+            <div>
+              <h4>${escapeHtml(r.symptom)}</h4>
+              <div class="meta-line mono">${escapeHtml(r.date)} ${r.time_of_day ? '· ' + escapeHtml(r.time_of_day) : ''}</div>
+            </div>
+            <span class="sev-badge ${high ? 'high' : ''}">${escapeHtml(r.severity)}/10</span>
+          </div>
+          ${r.triggers ? `<div class="meta-line" style="margin-top:12px"><b>Triggers:</b> ${escapeHtml(r.triggers)}</div>` : ''}
+          ${r.medication ? `<div class="meta-line"><b>Remedy:</b> ${escapeHtml(r.medication)} (${escapeHtml(r.relief || 'N/A')})</div>` : ''}
+          ${vitals ? `<div class="meta-line mono" style="color:var(--orange);margin-top:6px">${vitals}</div>` : ''}
+          ${r.notes ? `<div class="meta-line" style="margin-top:8px">${escapeHtml(r.notes)}</div>` : ''}
+        </div>
+        <div class="actions">
+          <button class="btn-sm edit-btn" data-id="${Number(r.id)}">Edit</button>
+          <button class="btn-sm del-btn" data-id="${Number(r.id)}">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  index.innerHTML = filtered.map(r => `
+    <div class="irow">
+      <span class="mono idate">${escapeHtml(r.date)}</span>
+      <b>${escapeHtml(r.symptom)}</b>
+      <span class="mono">${escapeHtml(r.severity)} / 10</span>
+      <span class="mono itrig" style="color:var(--mute)">${escapeHtml(r.triggers || r.medication || r.notes || '-')}</span>
+      <div class="r-act">
+        <button class="btn-sm edit-btn" data-id="${Number(r.id)}">Edit</button>
+        <button class="btn-sm del-btn" data-id="${Number(r.id)}">Delete</button>
+      </div>
+    </div>`).join('');
+
+  $$('.edit-btn').forEach(b => b.addEventListener('click', () => openEditModal(Number(b.dataset.id))));
+  $$('.del-btn').forEach(b => b.addEventListener('click', () => deleteRecord(Number(b.dataset.id))));
+}
+
+function drawTrendChart() {
+  const canvas = $('#trendChartCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const recent = symptomsData.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.id - b.id)).slice(-12);
+  if (recent.length === 0) {
+    ctx.fillStyle = '#77736B';
+    ctx.font = '12px JetBrains Mono, monospace';
+    ctx.fillText('LOG SYMPTOMS TO PLOT SEVERITY TREND', 16, canvas.height / 2 + 4);
+    return;
+  }
+
+  const padL = 28, padR = 16, padT = 16, padB = 22;
+  const w = canvas.width - padL - padR, h = canvas.height - padT - padB;
+  ctx.font = '10px JetBrains Mono, monospace';
+  [1, 4, 7, 10].forEach(lvl => {
+    const gy = padT + h - ((lvl - 1) / 9) * h;
+    ctx.fillStyle = '#77736B';
+    ctx.fillText(String(lvl), 4, gy + 3);
+    ctx.strokeStyle = lvl === 7 ? 'rgba(255,90,31,0.28)' : 'rgba(18,18,18,0.1)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(canvas.width - padR, gy); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  const pts = recent.map((r, i) => ({
+    x: recent.length === 1 ? padL + w / 2 : padL + (i / (recent.length - 1)) * w,
+    y: padT + h - ((clamp(r.severity, 1, 10) - 1) / 9) * h,
+    sev: r.severity,
+    lbl: (r.date || '').slice(5)
+  }));
+
+  if (pts.length > 1) {
+    ctx.beginPath();
+    ctx.strokeStyle = '#121212';
+    ctx.lineWidth = 2;
+    pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+  }
+  pts.forEach((p, idx) => {
+    ctx.fillStyle = p.sev >= 7 ? '#FF5A1F' : '#121212';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
+    if (pts.length <= 7 || idx === 0 || idx === pts.length - 1 || idx % 2 === 0) {
+      ctx.fillStyle = '#77736B';
+      ctx.fillText(p.lbl, p.x - 14, canvas.height - 5);
+    }
+  });
+}
+
+function openEditModal(id) {
+  const rec = symptomsData.find(r => r.id === id);
+  if (!rec) return;
+  $('#editId').value = rec.id;
+  $('#editSymptom').value = rec.symptom || '';
+  $('#editSeverity').value = rec.severity || 5;
+  $('#editSevVal').textContent = rec.severity || 5;
+  $('#editDate').value = rec.date || '';
+  $('#editTimeOfDay').value = rec.time_of_day || 'Evening';
+  $('#editTriggers').value = rec.triggers || '';
+  $('#editMedication').value = rec.medication || '';
+  $('#editRelief').value = rec.relief || 'N/A';
+  $('#editBpm').value = rec.bpm || '';
+  $('#editTemp').value = rec.temp || '';
+  $('#editNotes').value = rec.notes || '';
+  $('#editModal').classList.add('open');
+}
+
+async function deleteRecord(id) {
+  const rec = symptomsData.find(r => r.id === id);
+  if (!confirm(`Delete '${rec ? rec.symptom : id}'?`)) return;
+  try { await fetch(`/api/symptoms?id=${id}`, { method: 'DELETE' }); }
+  catch (e) {
+    symptomsData = symptomsData.filter(r => r.id !== id);
+    localStorage.setItem('healthpulse_local_data', JSON.stringify(symptomsData));
+  }
+  showToast('Entry deleted');
+  await loadSymptoms();
+}
+
+function downloadBlob(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+async function exportTXT() {
+  try {
+    const res = await fetch('/api/export', { method: 'POST' });
+    const d = await res.json();
+    showToast(d.message);
+    downloadBlob(d.report_text, 'health_report.txt', 'text/plain;charset=utf-8');
+  } catch (e) { showToast('Export failed', true); }
+}
+async function exportCSV() {
+  try {
+    const res = await fetch('/api/export/csv');
+    const text = await res.text();
+    showToast('CSV exported');
+    downloadBlob(text, 'symptoms.csv', 'text/csv;charset=utf-8');
+  } catch (e) { showToast('CSV export failed', true); }
+}
+function exportJSONBackup() {
+  downloadBlob(JSON.stringify(symptomsData, null, 4), 'symptoms_backup.json', 'application/json');
+  showToast('Backup downloaded');
+}
+
+function initUI() {
+  $('#quickDate').value = new Date().toISOString().split('T')[0];
+  const hr = new Date().getHours();
+  $('#quickTimeOfDay').value = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
+
+  $('#quickSeverity').addEventListener('input', e => updatePainBadge(e.target.value));
+  $('#editSeverity').addEventListener('input', e => { $('#editSevVal').textContent = e.target.value; });
+
+  $$('.chip-btn[data-sym]').forEach(b => b.addEventListener('click', () => {
+    $('#quickSymptom').value = b.dataset.sym;
+    $('#quickSeverity').value = b.dataset.sev;
+    updatePainBadge(b.dataset.sev);
+  }));
+  $$('.trig-btn').forEach(b => b.addEventListener('click', () => {
+    const inp = $('#quickTriggers');
+    const cur = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+    if (!cur.includes(b.dataset.trig)) cur.push(b.dataset.trig);
+    inp.value = cur.join(', ');
+  }));
+
+  $('#openBodyBtn').addEventListener('click', () => $('#bodyMapModal').classList.add('open'));
+  $('#closeBodyBtn').addEventListener('click', () => $('#bodyMapModal').classList.remove('open'));
+  $$('.body-part').forEach(p => p.addEventListener('click', () => {
+    $$('.body-part').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    $('#quickSymptom').value = p.dataset.sym;
+    $('#bodyMapModal').classList.remove('open');
+    showToast(`Selected: ${p.dataset.sym}`);
+  }));
+
+  $('#closeEditBtn').addEventListener('click', () => $('#editModal').classList.remove('open'));
+  $('#cancelEditBtn').addEventListener('click', () => $('#editModal').classList.remove('open'));
+
+  $('#quickLogForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+      symptom: $('#quickSymptom').value.trim().toLowerCase(),
+      severity: parseInt($('#quickSeverity').value, 10),
+      date: $('#quickDate').value,
+      time_of_day: $('#quickTimeOfDay').value,
+      triggers: $('#quickTriggers').value.trim(),
+      medication: $('#quickMedication').value.trim(),
+      relief: $('#quickRelief').value,
+      bpm: $('#quickBpm').value ? parseInt($('#quickBpm').value, 10) : null,
+      temp: $('#quickTemp').value.trim(),
+      notes: $('#quickNotes').value.trim()
+    };
+    try {
+      const res = await fetch('/api/symptoms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!res.ok) { const err = await res.json(); showToast(err.error || 'Invalid input', true); return; }
+    } catch (err) {
+      const newId = symptomsData.length ? Math.max(...symptomsData.map(r => r.id)) + 1 : 1;
+      symptomsData.push({ id: newId, ...payload });
+      localStorage.setItem('healthpulse_local_data', JSON.stringify(symptomsData));
+    }
+    showToast(`Logged '${payload.symptom}' (${payload.severity}/10)`);
+    $('#quickSymptom').value = ''; $('#quickTriggers').value = ''; $('#quickMedication').value = '';
+    $('#quickBpm').value = ''; $('#quickTemp').value = ''; $('#quickNotes').value = '';
+    await loadSymptoms();
+  });
+
+  $('#editForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = parseInt($('#editId').value, 10);
+    const payload = {
+      id,
+      symptom: $('#editSymptom').value.trim().toLowerCase(),
+      severity: parseInt($('#editSeverity').value, 10),
+      date: $('#editDate').value,
+      time_of_day: $('#editTimeOfDay').value,
+      triggers: $('#editTriggers').value.trim(),
+      medication: $('#editMedication').value.trim(),
+      relief: $('#editRelief').value,
+      bpm: $('#editBpm').value ? parseInt($('#editBpm').value, 10) : null,
+      temp: $('#editTemp').value.trim(),
+      notes: $('#editNotes').value.trim()
+    };
+    try {
+      const res = await fetch('/api/symptoms', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!res.ok) { const err = await res.json(); showToast(err.error || 'Update failed', true); return; }
+    } catch (err) {
+      const idx = symptomsData.findIndex(r => r.id === id);
+      if (idx !== -1) symptomsData[idx] = payload;
+      localStorage.setItem('healthpulse_local_data', JSON.stringify(symptomsData));
+    }
+    $('#editModal').classList.remove('open');
+    showToast(`Updated '${payload.symptom}'`);
+    await loadSymptoms();
+  });
+
+  // Grid / Index toggle
+  const tog = $('#tog'), kn = $('#kn'), sec = $('#work');
+  const place = () => { const on = $('button.on', tog); kn.style.width = on.offsetWidth + 'px'; kn.style.transform = `translateX(${on.offsetLeft - 4}px)`; };
+  $$('button', tog).forEach(b => b.addEventListener('click', () => {
+    $$('button', tog).forEach(x => x.classList.toggle('on', x === b)); place();
+    sec.classList.toggle('list', b.dataset.v === 'list');
+  }));
+  place(); document.fonts && document.fonts.ready.then(place);
+
+  $('#searchInput').addEventListener('input', renderWork);
+  $$('.fbtn').forEach(b => b.addEventListener('click', () => {
+    currentFilter = b.dataset.f;
+    $$('.fbtn').forEach(x => x.classList.toggle('on', x === b));
+    renderWork();
+  }));
+
+  $('#expTxtBtn').addEventListener('click', exportTXT);
+  $('#repTxtBtn').addEventListener('click', exportTXT);
+  $('#footTxtBtn').addEventListener('click', exportTXT);
+  $('#expCsvBtn').addEventListener('click', exportCSV);
+  $('#repCsvBtn').addEventListener('click', exportCSV);
+  $('#footCsvBtn').addEventListener('click', exportCSV);
+  $('#expJsonBtn').addEventListener('click', exportJSONBackup);
+  $('#footJsonBtn').addEventListener('click', exportJSONBackup);
+
+  $('#importJsonInput').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const imported = JSON.parse(await file.text());
+      if (!Array.isArray(imported)) throw new Error();
+      const res = await fetch('/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(imported) });
+      if (!res.ok) throw new Error();
+      showToast(`Restored ${imported.length} record(s)`);
+      await loadSymptoms();
+    } catch (err) { showToast('Invalid JSON backup', true); }
+    e.target.value = '';
+  });
+}
+
+/* ======================= shared 3D toy kit ======================= */
+const S = 1.0;
+let GEO = null;
+function makeGeo() { GEO = {
+  cube: new RoundedBoxGeometry(1.15 * S, 1.15 * S, 1.15 * S, 6, 0.3 * S),
+  brick: new RoundedBoxGeometry(2.3 * S, 1.15 * S, 1.15 * S, 6, 0.3 * S),
+  ring: new THREE.TorusGeometry(0.62 * S, 0.3 * S, 28, 64),
+  capsule: new THREE.CapsuleGeometry(0.44 * S, 1.15 * S, 12, 28),
+  pebble: (() => { const g = new THREE.SphereGeometry(0.74 * S, 48, 32); g.scale(1, 0.64, 0.88); return g; })(),
+}; }
+const COL = {
+  cube: [[0, 0, 0, .66]],
+  brick: [[-.58, 0, 0, .6], [.58, 0, 0, .6]],
+  ring: Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return [Math.cos(a) * .62, Math.sin(a) * .62, 0, .33]; }),
+  capsule: [[0, -.58, 0, .46], [0, 0, 0, .46], [0, .58, 0, .46]],
+  pebble: [[0, 0, 0, .6]],
+};
+const BR = { cube: 1.0, brick: 1.35, ring: .98, capsule: 1.08, pebble: .76 };
+const MASS = { cube: 1.2, brick: 1.9, ring: .9, capsule: 1.05, pebble: .85 };
+function makeMats(env) {
+  return {
+    orange: new THREE.MeshPhysicalMaterial({ color: C.orange, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, envMap: env, envMapIntensity: .55 }),
+    bone: new THREE.MeshPhysicalMaterial({ color: C.bone, roughness: .55, clearcoat: .4, clearcoatRoughness: .25, envMap: env, envMapIntensity: .6 }),
+    graphite: new THREE.MeshPhysicalMaterial({ color: C.graphite, roughness: .82, envMap: env, envMapIntensity: .5 }),
+    black: new THREE.MeshPhysicalMaterial({ color: C.black, roughness: .22, clearcoat: 1, clearcoatRoughness: .04, envMap: env, envMapIntensity: 1.2 }),
+    lilac: new THREE.MeshPhysicalMaterial({ color: 0x9d88ff, roughness: .6, sheen: .8, sheenColor: new THREE.Color(0xd9ceff), sheenRoughness: .45, envMap: env, envMapIntensity: .5 }),
+  };
+}
+const MAT_MIX = ['orange', 'orange', 'orange', 'bone', 'bone', 'bone', 'graphite', 'graphite', 'black', 'black', 'black', 'lilac'];
+const SHAPE_MIX = ['cube', 'cube', 'brick', 'ring', 'ring', 'capsule', 'capsule', 'pebble'];
+
+/* ======================= HERO: physics toybox ======================= */
+const hero = { ready: false };
+function initHero() {
+  const canvas = $('#heroCanvas'), win = $('#win');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 1.75));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = .92;
+  renderer.shadowMap.enabled = !PHONE;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x16161a);
+  scene.fog = new THREE.Fog(0x131316, 8.5, 17);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+  const mats = makeMats(env);
+  const cam = new THREE.PerspectiveCamera(30, 2, .1, 80);
+  cam.position.set(0, 0, 9.4);
+
+  const key = new THREE.DirectionalLight(0xfff3e6, 2.4);
+  key.position.set(-6, 9, 10); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 10, bottom: -10, near: 1, far: 40 });
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffb48a, 1.1); rim.position.set(8, -2, -6); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xdcd6ff, 0x1a1410, .22));
+
+  const N = PHONE ? 34 : 62;
+  const bodies = [];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+  for (let i = 0; i < N; i++) {
+    const shape = SHAPE_MIX[i % SHAPE_MIX.length];
+    const matName = MAT_MIX[Math.floor(rnd() * MAT_MIX.length)];
+    const mesh = new THREE.Mesh(GEO[shape], mats[matName]);
+    mesh.castShadow = mesh.receiveShadow = !PHONE;
+    const b = {
+      mesh, shape, mat: matName,
+      p: new THREE.Vector3((rnd() - .5) * 10, (rnd() - .5) * 6, (rnd() - .5) * 3),
+      v: new THREE.Vector3(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)),
+      w: new THREE.Vector3((rnd() - .5), (rnd() - .5), (rnd() - .5)),
+      im: 1 / MASS[shape], br: BR[shape], cols: COL[shape], wc: COL[shape].map(() => new THREE.Vector3()),
+    };
+    b.p.y += 14 + rnd() * 10;
+    scene.add(mesh); bodies.push(b);
+  }
+
+  const cur = { p: new THREE.Vector3(0, 0, 50), prev: new THREE.Vector3(0, 0, 50), v: new THREE.Vector3(), r: 1.0, on: false, down: false, dn: { x: 0, y: 0, t: 0 } };
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -.9);
+  const tmpV = new THREE.Vector3();
+  function setCursor(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    ray.ray.intersectPlane(plane, tmpV);
+    if (tmpV) cur.p.copy(tmpV);
+  }
+  win.addEventListener('pointermove', e => { setCursor(e); if (!cur.on) { cur.prev.copy(cur.p); cur.on = true; } });
+  win.addEventListener('pointerleave', () => { cur.on = false; cur.p.set(0, 0, 50); cur.prev.copy(cur.p); });
+  win.addEventListener('pointerdown', e => { setCursor(e); cur.down = true; cur.dn = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!cur.on) { cur.prev.copy(cur.p); cur.on = e.pointerType === 'mouse'; } });
+  win.addEventListener('pointerup', e => {
+    cur.down = false;
+    const d = Math.hypot(e.clientX - cur.dn.x, e.clientY - cur.dn.y);
+    if (d < 8 && performance.now() - cur.dn.t < 400) burst(cur.p.clone());
+    if (e.pointerType !== 'mouse') { cur.on = false; cur.p.set(0, 0, 50); cur.prev.copy(cur.p); }
+  });
+
+  let flash = 0;
+  function burst(at) {
+    at.z = 0;
+    for (const b of bodies) {
+      tmpV.subVectors(b.p, at); const d = tmpV.length() + .001;
+      const f = 13 * Math.exp(-d / 3.2) * b.im;
+      b.v.addScaledVector(tmpV.normalize(), f); b.v.z += (Math.random() - .2) * f * .5;
+      b.w.x += (Math.random() - .5) * 9; b.w.y += (Math.random() - .5) * 9; b.w.z += (Math.random() - .5) * 9;
+    }
+    flash = 1;
+  }
+
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), n = new THREE.Vector3(), ra = new THREE.Vector3(), rb = new THREE.Vector3(),
+    va = new THREE.Vector3(), vb = new THREE.Vector3(), rel = new THREE.Vector3(), J = new THREE.Vector3(), t3 = new THREE.Vector3(), dq = new THREE.Quaternion();
+  let aspect = 2;
+  function step(dt) {
+    const kx = .9 / Math.max(1, aspect * .95), ky = 1.6, kz = 3.2;
+    for (const b of bodies) {
+      b.v.x -= b.p.x * kx * dt * 2.2; b.v.y -= b.p.y * ky * dt * 2.2; b.v.z -= b.p.z * kz * dt * 2.2;
+      b.v.x += -b.p.y * .06 * dt; b.v.y += b.p.x * .05 * dt;
+      const damp = Math.exp(-1.6 * dt), wd = Math.exp(-1.2 * dt);
+      b.v.multiplyScalar(damp); b.w.multiplyScalar(wd);
+      b.p.addScaledVector(b.v, dt);
+      dq.set(b.w.x * dt * .5, b.w.y * dt * .5, b.w.z * dt * .5, 0).multiply(b.q);
+      b.q.x += dq.x; b.q.y += dq.y; b.q.z += dq.z; b.q.w += dq.w; b.q.normalize();
+      for (let k = 0; k < b.cols.length; k++) { const c = b.cols[k]; b.wc[k].set(c[0], c[1], c[2]).applyQuaternion(b.q).add(b.p); }
+    }
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i];
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j];
+        const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, dz = b.p.z - a.p.z, rr = a.br + b.br;
+        if (dx * dx + dy * dy + dz * dz > rr * rr) continue;
+        for (let ka = 0; ka < a.cols.length; ka++) for (let kb = 0; kb < b.cols.length; kb++) {
+          A.copy(a.wc[ka]); B.copy(b.wc[kb]);
+          const R = a.cols[ka][3] + b.cols[kb][3];
+          n.subVectors(B, A); const d = n.length();
+          if (d >= R || d < 1e-5) continue;
+          n.multiplyScalar(1 / d); const pen = R - d, sum = a.im + b.im;
+          const corr = pen * .55 / sum;
+          a.p.addScaledVector(n, -corr * a.im); b.p.addScaledVector(n, corr * b.im);
+          for (const w of a.wc) w.addScaledVector(n, -corr * a.im); for (const w of b.wc) w.addScaledVector(n, corr * b.im);
+          t3.copy(A).addScaledVector(n, a.cols[ka][3]);
+          ra.subVectors(t3, a.p); rb.subVectors(t3, b.p);
+          va.crossVectors(a.w, ra).add(a.v); vb.crossVectors(b.w, rb).add(b.v);
+          rel.subVectors(vb, va); const vn = rel.dot(n);
+          if (vn < 0) {
+            const jn = -(1 + .25) * vn / sum;
+            J.copy(n).multiplyScalar(jn);
+            rel.addScaledVector(n, -vn); const vt = rel.length();
+            if (vt > 1e-4) J.addScaledVector(rel, -Math.min(.35 * jn, vt / sum) / vt);
+            a.v.addScaledVector(J, -a.im); b.v.addScaledVector(J, b.im);
+            t3.crossVectors(ra, J); a.w.addScaledVector(t3, -a.im * 1.6);
+            t3.crossVectors(rb, J); b.w.addScaledVector(t3, b.im * 1.6);
+          }
+        }
+      }
+    }
+    if (cur.on) {
+      for (const b of bodies) {
+        for (let k = 0; k < b.cols.length; k++) {
+          n.subVectors(b.wc[k], cur.p); const d = n.length(), R = cur.r * (cur.down ? 1.3 : 1) + b.cols[k][3];
+          if (d >= R || d < 1e-5) continue;
+          n.multiplyScalar(1 / d);
+          b.p.addScaledVector(n, (R - d) * .35);
+          const push = Math.max(0, cur.v.dot(n)) * .35 + 1.0;
+          b.v.addScaledVector(n, push * .5); b.v.addScaledVector(cur.v, .025);
+          ra.subVectors(b.wc[k], b.p); t3.crossVectors(ra, n); b.w.addScaledVector(t3, push * .5);
+          break;
+        }
+      }
+    }
+  }
+
+  let visible = true, last = performance.now();
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '80px' }).observe(win);
+  function resize() {
+    const r = win.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    aspect = r.width / r.height; cam.aspect = aspect;
+    cam.fov = aspect < 1 ? 50 : 30; cam.updateProjectionMatrix();
+  }
+  let comp = null, gtao = null;
+  if (!PHONE) {
+    try {
+      const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType });
+      comp = new EffectComposer(renderer, rt);
+      comp.addPass(new RenderPass(scene, cam));
+      gtao = new GTAOPass(scene, cam, 2, 2);
+      gtao.updateGtaoMaterial({ radius: .55, distanceExponent: 1.6, thickness: .8, scale: 1, samples: 24, distanceFallOff: .6, screenSpaceRadius: false });
+      gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, rings: 2, samples: 24 });
+      gtao.blendIntensity = .9;
+      comp.addPass(gtao);
+      comp.addPass(new OutputPass());
+    } catch (e) { comp = null; }
+  }
+  function sizeComp() { if (!comp) return; const r = win.getBoundingClientRect(); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(r.width, r.height); }
+  sizeComp(); addEventListener('resize', sizeComp);
+  resize(); addEventListener('resize', resize);
+
+  const orange = mats.orange.color, oc = new THREE.Color(C.orange), lc = new THREE.Color(C.lime);
+  hero.tick = (now) => {
+    if (!visible) { last = now; return; }
+    let dt = Math.min(.05, (now - last) / 1000); last = now;
+    cur.v.subVectors(cur.p, cur.prev).multiplyScalar(1 / Math.max(dt, .001)); cur.v.clampLength(0, 40); cur.prev.copy(cur.p);
+    for (let i = 0; i < 3; i++) step(dt / 3);
+    for (const b of bodies) { b.mesh.position.copy(b.p); b.mesh.quaternion.copy(b.q); }
+    if (flash > 0) { flash = Math.max(0, flash - dt * 1.4); orange.copy(oc).lerp(lc, Math.sin(flash * Math.PI)); }
+    const tx = cur.on ? clamp(cur.p.x / 6, -1, 1) * .45 : 0, ty = cur.on ? clamp(cur.p.y / 4, -1, 1) * .3 : 0;
+    cam.position.x = lerp(cam.position.x, tx, .04); cam.position.y = lerp(cam.position.y, ty, .04); cam.lookAt(0, 0, 0);
+    if (comp) comp.render(); else renderer.render(scene, cam);
+  };
+  hero.ready = true;
+  hero.warm = () => { for (let i = 0; i < 3; i++) step(1 / 60); if (comp) comp.render(); else renderer.render(scene, cam); };
+}
+
+/* hero window notch */
+function notch() {
+  const win = $('#win'), tab = $('.tab'); if (!win || !tab) return;
+  const W = win.offsetWidth, H = win.offsetHeight, r = VW < 760 ? 14 : 20;
+  const tw = Math.min(W - 80, tab.offsetWidth), th = Math.min(H - 80, tab.offsetHeight);
+  const d = `M${r},0 H${W - r} A${r},${r} 0 0 1 ${W},${r} V${H - r} A${r},${r} 0 0 1 ${W - r},${H} H${tw + r} A${r},${r} 0 0 1 ${tw},${H - r} V${H - th + r} A${r},${r} 0 0 0 ${tw - r},${H - th} H${r} A${r},${r} 0 0 1 0,${H - th - r} V${r} A${r},${r} 0 0 1 ${r},0 Z`;
+  win.style.clipPath = `path('${d}')`; win.style.borderRadius = '0';
+}
+addEventListener('resize', notch); document.fonts && document.fonts.ready.then(notch); notch();
+
+/* ======================= RIBBONS ======================= */
+const rib = { list: [] };
+function initRibbons() {
+  const canvas = $('#ribbon');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(0, VW, 0, -VH, -3000, 3000);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const l1 = new THREE.DirectionalLight(0xffffff, 2.2); l1.position.set(-.3, .7, 1); scene.add(l1);
+  scene.add(new THREE.AmbientLight(0xffffff, .55));
+
+  const PATHS = {
+    a: { el: '#studio', w: 74, flips: [.8, 2], cols: [C.lilac, C.orange], rider: true,
+      d: [[1640, 90, 0], [1380, 120, 60], [1130, 220, 120], [930, 380, 80], [700, 500, 20], [480, 560, -20], [330, 600, 0], [252, 640, 0]],
+      m: [[460, 40, 0], [395, 80, 30], [360, 150, 40], [372, 215, 0], [330, 262, -20], [250, 280, 0], [195, 300, 0]] },
+    b: { el: '#report', w: 54, flips: [.36, .74], cols: [C.orange, C.lilac],
+      d: [[1620, 30, 0], [1320, 70, 60], [1070, 180, 120], [1010, 360, 120], [1120, 520, 40], [1340, 480, -60], [1390, 280, -60], [1180, 180, 0], [930, 260, 60], [790, 420, 30], [960, 540, 0], [1260, 550, -30], [1640, 500, 0]],
+      m: [[440, 60, 0], [330, 40, 30], [270, 120, 60], [300, 330, 30], [340, 520, 0], [200, 600, -30], [60, 520, 0], [-60, 480, 0]] },
+  };
+  const UP = new THREE.Vector3(0, 0, 1);
+  function build(def) {
+    const phone = VW < 760, base = phone ? 390 : 1440, s = VW / base;
+    const pts = (phone ? def.m : def.d).map(([x, y, z]) => new THREE.Vector3(x * s, -y * s, z * s));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', .5);
+    const SEG = 420, hw = def.w * Math.max(.62, Math.min(1, s)) * .5 * (phone ? .62 : 1);
+    const pos = new Float32Array((SEG + 1) * 2 * 3), nor = new Float32Array((SEG + 1) * 2 * 3), idx = [];
+    const T = new THREE.Vector3(), Bn = new THREE.Vector3(), Z = new THREE.Vector3(), Wd = new THREE.Vector3(), N = new THREE.Vector3(), P = new THREE.Vector3();
+    const samples = [];
+    for (let i = 0; i <= SEG; i++) {
+      const u = i / SEG; curve.getPointAt(u, P); curve.getTangentAt(u, T);
+      Bn.crossVectors(T, UP).normalize(); Z.crossVectors(Bn, T).normalize();
+      const th = Math.PI * (smooth(def.flips[0], def.flips[0] + .1, u) + smooth(def.flips[1], def.flips[1] + .1, u)) + Math.sin(u * 13 + 1.7) * .32;
+      Wd.copy(Bn).multiplyScalar(Math.cos(th)).addScaledVector(Z, Math.sin(th));
+      N.crossVectors(T, Wd).normalize();
+      const taper = 1 - smooth(.985, 1, u) * .35;
+      pos.set([P.x + Wd.x * hw * taper, P.y + Wd.y * hw * taper, P.z + Wd.z * hw * taper, P.x - Wd.x * hw * taper, P.y - Wd.y * hw * taper, P.z - Wd.z * hw * taper], i * 6);
+      nor.set([N.x, N.y, N.z, N.x, N.y, N.z], i * 6);
+      samples.push({ x: P.x, y: P.y, tx: T.x, ty: T.y, dx: P.x / s, dy: -P.y / s });
+      if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    let uShow = 1; for (let i = 0; i <= SEG; i++) { const q = samples[i]; if (phone ? (q.dy > 240 && q.dx < 200) : (q.dx < 560 && q.dy > 480)) { uShow = i / SEG; break; } }
+    return { g, samples, SEG, uShow };
+  }
+  for (const key of ['a', 'b']) {
+    const def = PATHS[key];
+    const front = new THREE.MeshStandardMaterial({ color: def.cols[0], roughness: .42, metalness: 0, side: THREE.FrontSide, envMap: env, envMapIntensity: .55 });
+    const back = new THREE.MeshStandardMaterial({ color: def.cols[1], roughness: .5, metalness: 0, side: THREE.BackSide, envMap: env, envMapIntensity: .55 });
+    const group = new THREE.Group(); scene.add(group);
+    const r = { def, front, back, group, sec: $(def.el), p: 0 };
+    r.rebuild = () => { group.clear(); if (r.geo) r.geo.g.dispose(); r.geo = build(def); group.add(new THREE.Mesh(r.geo.g, front), new THREE.Mesh(r.geo.g, back)); };
+    r.rebuild(); rib.list.push(r);
+  }
+  const rider = $('#rider');
+  function resize() {
+    VW = innerWidth; VH = innerHeight;
+    renderer.setSize(VW, VH, false);
+    cam.left = 0; cam.right = VW; cam.top = 0; cam.bottom = -VH; cam.updateProjectionMatrix();
+    for (const r of rib.list) r.rebuild();
+  }
+  resize(); addEventListener('resize', resize);
+  let wasVisible = true;
+  rib.tick = (sy) => {
+    let any = false;
+    for (const r of rib.list) {
+      const top = r.sec.offsetTop, phone = VW < 760;
+      const start = top - VH * (phone ? .8 : .85), len = VH * (phone ? .8 : .95);
+      const p = clamp((sy - start) / len);
+      r.p = lerp(r.p, p, .2);
+      if (Math.abs(r.p - p) < .0005) r.p = p;
+      const onscreen = sy + VH > top - VH * .2 && sy < top + r.sec.offsetHeight;
+      r.group.visible = onscreen && r.p > .002;
+      r.group.position.y = -(top - sy);
+      r.geo.g.setDrawRange(0, Math.floor(r.geo.SEG * r.p) * 6);
+      if (r.group.visible) any = true;
+      if (r.def.rider) {
+        const i = Math.max(0, Math.min(r.geo.SEG, Math.floor(r.geo.SEG * r.p)));
+        const s = r.geo.samples[i];
+        const x = s.x, y = -(s.y) + (top - sy);
+        const ang = Math.atan2(-s.ty, s.tx);
+        const cw = rider.offsetWidth;
+        const show = smooth(r.geo.uShow, r.geo.uShow + .07, r.p) * (onscreen ? 1 : 0);
+        const rot = (ang - Math.PI / 2) * .18 * (1 - smooth(.8, 1, r.p));
+        rider.style.opacity = show;
+        rider.style.transform = `translate3d(${x - cw / 2}px,${y - 6}px,0) rotate(${rot}rad) scale(${.6 + .4 * show})`;
+        rider.style.transformOrigin = '50% 0';
+      }
+    }
+    if (any || wasVisible) renderer.render(scene, cam);
+    wasVisible = any;
+  };
+}
+
+/* ======================= FINALE: the 58-piece haus ======================= */
+const fin = {};
+function initFinale() {
+  const canvas = $('#finCanvas'), sec = $('#fin');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 1.6));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0e0e10);
+  scene.fog = new THREE.Fog(0x0e0e10, 22, 48);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const mats = makeMats(env);
+  for (const k in mats) mats[k].envMapIntensity *= .55;
+  const cam = new THREE.PerspectiveCamera(34, 1, .1, 120);
+
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: 0x151517, roughness: .85 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const spot = new THREE.SpotLight(0xfff1e2, 560, 60, .55, .6, 2);
+  spot.position.set(-8, 18, 10); spot.target.position.set(0, 1.5, 0);
+  spot.castShadow = true; spot.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); spot.shadow.bias = -.0003; spot.shadow.normalBias = .03;
+  scene.add(spot, spot.target);
+  const rimL = new THREE.PointLight(C.orange, 170, 30, 2); rimL.position.set(6, 4, -7); scene.add(rimL);
+  const fillL = new THREE.PointLight(C.lilac, 120, 30, 2); fillL.position.set(-9, 3, -4); scene.add(fillL);
+  scene.add(new THREE.HemisphereLight(0x8c86b0, 0x0e0c0a, .35));
+
+  const U = 1.2, T = [];
+  const put = (shape, mat, x, y, z, rx = 0, ry = 0, rz = 0) => T.push({ shape, mat, p: new THREE.Vector3(x * U, y * U + .58, z * U), r: new THREE.Euler(rx, ry, rz) });
+  const wallMat = (x, y, z) => ((x + y + z) % 3 === 0 ? 'graphite' : (x * 7 + y * 3 + z) % 5 === 0 ? 'black' : 'bone');
+  for (let y = 0; y < 3; y++) {
+    for (let x = -2; x <= 2; x++) for (const z of [-1, 1]) {
+      if (z === 1 && x === 0 && y < 2) continue;
+      if (z === 1 && Math.abs(x) === 1 && y === 1) { put('ring', 'orange', x, y, z + .02); continue; }
+      put('cube', wallMat(x + 2, y, z + 1), x, y, z);
+    }
+    for (const x of [-2, 2]) put('cube', wallMat(x + 2, y, 0), x, y, 0);
+  }
+  const putW = (shape, mat, x, y, z, rx = 0, ry = 0, rz = 0) => T.push({ shape, mat, p: new THREE.Vector3(x, y, z), r: new THREE.Euler(rx, ry, rz) });
+  for (const sd of [-1, 1]) {
+    const Ez = sd * 1.95, Ey = 3 * U + .1, Rz = sd * .12, Ry = 3 * U + 1.75;
+    const nz = sd * (Ry - Ey), ny = Math.abs(Ez - Rz), nl = Math.hypot(nz, ny);
+    const ang = sd * Math.atan2(Math.abs(nz), ny);
+    for (const [f, row] of [[.24, 0], [.74, 1]]) {
+      const cz = lerp(Ez, Rz, f) + nz / nl * .5, cy = lerp(Ey, Ry, f) + ny / nl * .5;
+      const m1 = (row + (sd > 0 ? 1 : 0)) % 2 ? 'black' : 'orange', m2 = m1 === 'orange' ? 'black' : 'orange';
+      putW('brick', m1, -1.5 * U + (row ? .3 : 0), cy, cz, ang); putW('cube', m2, (row ? .3 : 0), cy, cz, ang); putW('brick', m1, 1.5 * U + (row ? .3 : 0), cy, cz, ang);
+    }
+  }
+  putW('capsule', 'bone', -1.3, 3 * U + 2.12, 0, 0, 0, Math.PI / 2); putW('capsule', 'bone', 1.3, 3 * U + 2.12, 0, 0, 0, Math.PI / 2);
+  putW('capsule', 'lilac', 1.75, 3 * U + 2.15, -1.05);
+  putW('ring', 'orange', 0, 3 * U + 3.05, 0, 0, Math.PI / 2, 0);
+  const garden = [['pebble', 'lilac', -4.2, -.05, 2.2], ['pebble', 'bone', -3.4, -.05, 3.1], ['ring', 'lilac', 3.8, -.25, 2.4, Math.PI / 2], ['pebble', 'graphite', 4.4, -.05, .2], ['capsule', 'orange', -3.8, -.1, -1.8, 0, 0, Math.PI / 2], ['ring', 'bone', 3.2, -.25, -2.6, Math.PI / 2], ['pebble', 'orange', 2.4, -.05, 3.6], ['cube', 'lilac', -2.7, 0, 3.4, 0, .5, 0]];
+  for (const g of garden) put(g[0], g[1], g[2], g[3], g[4], g[5] || 0, g[6] || 0, g[7] || 0);
+  const NB = T.length;
+  $('#fcount').textContent = `00 / ${NB} blocks placed`;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+  const order = T.map((t, i) => ({ i, k: t.p.y + rnd() * 1.2 })).sort((a, b) => a.k - b.k);
+  const pieces = T.map((t) => {
+    const m = new THREE.Mesh(GEO[t.shape], mats[t.mat]); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const qT = new THREE.Quaternion().setFromEuler(t.r);
+    const q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 7, rnd() * 7, rnd() * 7));
+    const p0 = new THREE.Vector3((rnd() - .5) * 26, 16 + rnd() * 14, (rnd() - .5) * 18);
+    return { m, t, qT, q0, p0 };
+  });
+  order.forEach((o, n) => { pieces[o.i].delay = n / NB; });
+
+  const NS = PHONE ? 150 : 420;
+  const pal = [C.orange, C.orange, C.bone, C.bone, C.black, C.graphite, C.lilac].map(c => new THREE.Color(c));
+  const smat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .35, clearcoat: .8, clearcoatRoughness: .1, envMap: env, envMapIntensity: .5 });
+  const sGeo = [GEO.cube, GEO.ring, GEO.capsule];
+  const storm = sGeo.map(g => { const im = new THREE.InstancedMesh(g, smat, Math.ceil(NS / 3)); im.castShadow = false; scene.add(im); return im; });
+  const sp = [];
+  for (let i = 0; i < NS; i++) {
+    const r = 6.5 + Math.pow(rnd(), .9) * 9.5;
+    sp.push({ m: i % 3, k: Math.floor(i / 3), r, a: rnd() * Math.PI * 2, y: 3 + (rnd() - .5) * (2 + r * .5), w: .9 / Math.sqrt(r), s: .18 + rnd() * .3, rx: rnd() * 6, ry: rnd() * 6, rs: (rnd() - .5) * 3, d: rnd() });
+    storm[i % 3].setColorAt(Math.floor(i / 3), pal[Math.floor(rnd() * pal.length)]);
+  }
+  storm.forEach(im => { im.instanceColor.needsUpdate = true; });
+  const dm = new THREE.Object3D();
+  const halo = new THREE.Group(); halo.position.set(0, 3.2, 0); scene.add(halo);
+  const h1 = new THREE.Mesh(new THREE.TorusGeometry(8.2, .075, 16, 200), new THREE.MeshBasicMaterial({ color: new THREE.Color(C.orange).multiplyScalar(2.2), toneMapped: false }));
+  const h2 = new THREE.Mesh(new THREE.TorusGeometry(7.4, .035, 12, 200), new THREE.MeshBasicMaterial({ color: new THREE.Color(C.lilac).multiplyScalar(1.6), toneMapped: false }));
+  halo.add(h1, h2);
+  const flood = $('#flood');
+
+  let comp = null;
+  if (!PHONE) {
+    comp = new EffectComposer(renderer);
+    comp.addPass(new RenderPass(scene, cam));
+    comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .28, .5, .9));
+    comp.addPass(new OutputPass());
+  }
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false); if (comp) comp.setSize(w, h);
+    cam.aspect = w / h; cam.fov = w / h < 1 ? 52 : 34; cam.updateProjectionMatrix();
+  }
+  resize(); addEventListener('resize', resize);
+
+  const kin = $('#kin');
+  const lines = ['Every symptom', 'is a signal.', 'Track them with care'];
+  kin.innerHTML = lines.map(l => l.split(' ').map(w => `<span class="kw">${w}</span>`).join(' ')).join('<br>');
+  const kws = $$('.kw', kin);
+  let kwPos = [];
+  function measure() {
+    const kr = kin.getBoundingClientRect(); const cx = kr.left + kr.width / 2, cy = kr.top + kr.height / 2;
+    kwPos = kws.map(w => { w.style.transform = ''; const r = w.getBoundingClientRect(); return { dx: r.left + r.width / 2 - cx, dy: r.top + r.height / 2 - cy }; });
+  }
+  measure(); addEventListener('resize', measure); document.fonts && document.fonts.ready.then(measure);
+
+  const fcount = $('#fcount'), fend = $('#fend');
+  const tq = new THREE.Quaternion();
+  let visible = false, lastPlaced = -1;
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '100px' }).observe(sec);
+  fin.tick = (sy, now) => {
+    if (!visible) return;
+    const top = sec.offsetTop, h = sec.offsetHeight - VH;
+    const p = clamp((sy - top) / h);
+    const q = smooth(0, .3, p);
+    kws.forEach((w, i) => {
+      const k = kwPos[i] || { dx: 0, dy: 0 };
+      const spf = 1 + q * 3.2;
+      w.style.transform = `translate(${k.dx * (spf - 1) * 1.15}px,${k.dy * (spf - 1) * .9}px) scale(${1 + q * 1.9})`;
+      w.style.opacity = String(1 - smooth(.22, .34, p));
+    });
+    const a = smooth(.06, .58, p);
+    let placed = 0;
+    for (const pc of pieces) {
+      const t = clamp((a - pc.delay * .78) / .22);
+      const yE = t < 1 ? (t * t) : 1;
+      const bounce = t > .78 ? Math.sin((t - .78) / .22 * Math.PI) * .35 * (1 - t) * 4 : 0;
+      pc.m.position.set(lerp(pc.p0.x, pc.t.p.x, eo(t)), lerp(pc.p0.y, pc.t.p.y, yE) + bounce, lerp(pc.p0.z, pc.t.p.z, eo(t)));
+      tq.copy(pc.q0).slerp(pc.qT, eo(Math.min(1, t * 1.15)));
+      pc.m.quaternion.copy(tq);
+      pc.m.visible = t > 0;
+      if (t >= 1) placed++;
+    }
+    if (placed !== lastPlaced) { fcount.textContent = `${String(placed).padStart(2, '0')} / ${NB} blocks placed`; lastPlaced = placed; }
+    fend.style.opacity = smooth(.6, .66, p) * (1 - smooth(.73, .77, p));
+    fend.style.transform = `translateY(${(1 - smooth(.62, .72, p)) * 30}px)`;
+    const sIn = lerp(.22, 1, smooth(.05, .42, p)), spin = p * 5.5 + now * .00008, rush = smooth(.72, .86, p);
+    for (const qItem of sp) {
+      const sc = qItem.s * smooth(qItem.d * .5, qItem.d * .5 + .5, sIn) * (1 + rush * .6);
+      const ang = qItem.a + spin * qItem.w * 2.2 + rush * qItem.w * 6;
+      const rr = qItem.r * (1 - rush * .35);
+      dm.position.set(Math.cos(ang) * rr, qItem.y + Math.sin(ang * 2 + qItem.d * 6) * .4, Math.sin(ang) * rr);
+      dm.rotation.set(qItem.rx + now * .0004 * qItem.rs, qItem.ry + spin * qItem.rs, 0);
+      dm.scale.setScalar(Math.max(.0001, sc));
+      dm.updateMatrix(); storm[qItem.m].setMatrixAt(qItem.k, dm.matrix);
+    }
+    storm.forEach(im => { im.instanceMatrix.needsUpdate = true; });
+    const hs = lerp(.42, 1, eo(smooth(.1, .62, p))) * (1 + rush * .25);
+    halo.scale.setScalar(hs); halo.visible = true;
+    h1.material.color.setRGB(2.2, .78, .3).multiplyScalar(lerp(.35, 1, smooth(.1, .4, p)));
+    h2.material.color.setRGB(1.2, 1.0, 2.0).multiplyScalar(lerp(.25, 1, smooth(.15, .5, p)));
+    halo.quaternion.copy(cam.quaternion); h2.rotation.z = now * .0002;
+    flood.style.clipPath = `circle(${smooth(.765, .83, p) * 120}% at 50% 46%)`;
+    const ang = lerp(-.95, .62, eo(p)) + Math.sin(now * .0002) * .03;
+    const rad = lerp(21, 17, p) * (cam.aspect < 1 ? 1.5 : 1);
+    const hgt = lerp(11, 5.2, smooth(0, 1, p));
+    cam.position.set(Math.sin(ang) * rad * (1 - rush * .25), hgt, Math.cos(ang) * rad * (1 - rush * .25));
+    cam.lookAt(0, lerp(3.4, 2.4, p) - (cam.aspect < 1 ? 1.6 : 0), 0);
+    if (comp) comp.render(); else renderer.render(scene, cam);
+  };
+  fin.warm = () => { renderer.compile(scene, cam); };
+}
+
+/* ======================= chrome, ticker, gauge, reveals ======================= */
+let lenis = null;
+function setMenu(open) { document.body.classList.toggle('menu-open', open); $('#mbtn').setAttribute('aria-expanded', open); }
+function initChrome() {
+  $('#mbtn').addEventListener('click', e => { e.stopPropagation(); setMenu(!document.body.classList.contains('menu-open')); });
+  document.addEventListener('click', e => { if (!e.target.closest('#menu')) setMenu(false); });
+  $$('#menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    const id = a.getAttribute('href'); const t = id === '#top' ? 0 : $(id); if (t === null) return;
+    e.preventDefault(); lenis ? lenis.scrollTo(t, { duration: 1.6 }) : (t === 0 ? scrollTo(0, 0) : t.scrollIntoView());
+  }));
+  const tw = $('#tick');
+  $('#yr').textContent = new Date().getFullYear();
+  const fmt = () => new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(new Date());
+  const msgs = [
+    () => `Local time ${fmt()} · symptoms.json`,
+    () => `Logged entries: ${symptomsData.length}`,
+    () => `7-day status: ${summaryCache ? summaryCache.trend_status : 'ready'}`,
+    () => `Avg severity: ${summaryCache ? summaryCache.overall_avg.toFixed(2) : '0.00'} / 10`
+  ];
+  let mi = 0;
+  setInterval(() => {
+    const old = $('span', tw); mi = (mi + 1) % msgs.length;
+    const nw = document.createElement('span'); nw.textContent = msgs[mi](); nw.style.transform = 'translateY(110%)'; tw.appendChild(nw);
+    requestAnimationFrame(() => requestAnimationFrame(() => { old.style.transform = 'translateY(-110%)'; nw.style.transform = 'none'; }));
+    setTimeout(() => old.remove(), 900);
+  }, 3200);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  $$('.rv,.fade').forEach(el => io.observe(el));
+  const lets = $('#lets'); const txt = lets.textContent;
+  lets.innerHTML = [...txt].map((c, i) => c === ' ' ? '<span class="ch sp"></span>' : `<span class="ch"><span data-c="${c}" style="transition-delay:${i * 18}ms">${c}</span></span>`).join('');
+}
+
+let lastSy = 0, dirAcc = 0;
+function chromeTick(sy) {
+  const ch = $('#chrome'), gauge = $('#gauge');
+  const dy = sy - lastSy; lastSy = sy;
+  if (Math.sign(dy) !== Math.sign(dirAcc)) dirAcc = 0;
+  dirAcc += dy;
+  if (sy < VH * .6 || document.body.classList.contains('menu-open') || dirAcc < -40) ch.classList.remove('hid');
+  else if (dirAcc > 60) ch.classList.add('hid');
+  const max = Math.max(1, document.documentElement.scrollHeight - VH);
+  const p = clamp(sy / max);
+  $('#gnum').textContent = String(Math.round(p * 100)).padStart(3, '0');
+  $('#gbar').style.transform = `scaleY(${p})`;
+  gauge.style.opacity = smooth(VH * .3, VH * .7, sy);
+  const finEl = $('#fin'), ft = $('#contact');
+  const ftop = finEl.offsetTop - sy, fbot = ftop + finEl.offsetHeight;
+  ch.classList.toggle('dark', ftop < 60 && fbot > 60);
+  const gy = VH - 60, fpanelTop = ft.offsetTop - sy;
+  gauge.classList.toggle('dark', ftop < gy && fbot > gy && !(fpanelTop < gy));
+}
+
+/* ======================= loader ======================= */
+function runLoader(onDone) {
+  const blks = $$('#loader .blk'), dg = $$('#loader .dg i'), wipe = $('#loader .lwipe'), L = $('#loader');
+  let shown = 0, target = 0, t0 = performance.now(), done = false;
+  const setDigits = v => { const s = String(v).padStart(3, '0'); dg.forEach((d, i) => { if (d.textContent !== s[i]) { d.style.transition = 'none'; d.style.transform = 'translateY(100%)'; d.textContent = s[i]; d.offsetWidth; d.style.transition = ''; d.style.transform = 'none'; } }); };
+  const dropBlock = i => blks[i].animate([
+    { transform: 'translateY(-60vh)', opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: .62 },
+    { transform: 'translateY(-14px) scaleY(1.04)', offset: .78 }, { transform: 'translateY(0) scaleY(.94) scaleX(1.05)', offset: .9 }, { transform: 'none', opacity: 1 }
+  ], { duration: 720, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+  let dropped = 0;
+  window.__loadTarget = v => { target = Math.max(target, v); };
+  (function lp() {
+    const el = performance.now() - t0;
+    const cap = Math.min(target, el / 22);
+    if (cap > shown) shown = Math.min(Math.floor(cap), shown + Math.max(1, Math.round((cap - shown) * .14)));
+    if (el - (window.__lastDig || 0) > 100 || shown >= 100) { window.__lastDig = el; setDigits(shown); }
+    while (dropped < 4 && shown >= dropped * 25 + 4) { dropBlock(dropped); dropped++; }
+    if (shown >= 100 && !done) {
+      done = true;
+      setTimeout(() => {
+        wipe.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 480, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+        setTimeout(() => {
+          $$('#loader > :not(.lwipe)').forEach(e => e.style.opacity = 0);
+          onDone();
+          L.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: 720, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }).onfinish = () => { L.style.display = 'none'; };
+        }, 500);
+      }, 220);
+      return;
+    }
+    requestAnimationFrame(lp);
+  })();
+}
+
+/* ======================= boot ======================= */
+initUI();
+initChrome();
+loadSymptoms();
+try { if (window.Lenis && !RM) { lenis = new Lenis({ lerp: .1, wheelMultiplier: 1 }); } } catch (e) {}
+scrollTo(0, 0);
+
+let glOK = GL;
+if (glOK) {
+  try {
+    const m = await Promise.all([
+      import('three'),
+      import('three/addons/geometries/RoundedBoxGeometry.js'),
+      import('three/addons/environments/RoomEnvironment.js'),
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/GTAOPass.js'),
+    ]);
+    THREE = m[0];
+    ({ RoundedBoxGeometry } = m[1]); ({ RoomEnvironment } = m[2]); ({ EffectComposer } = m[3]); ({ RenderPass } = m[4]);
+    ({ OutputPass } = m[5]); ({ UnrealBloomPass } = m[6]); ({ GTAOPass } = m[7]);
+    makeGeo();
+  } catch (e) { console.warn('three.js failed to load', e); glOK = false; document.documentElement.classList.add('nogl'); }
+}
+window.__booted = true;
+if (window.__lifted) glOK = false;
+try { if (glOK) initHero(); } catch (e) { console.warn('hero gl failed', e); glOK = false; document.documentElement.classList.add('nogl'); }
+try { if (glOK) initRibbons(); } catch (e) { console.warn('ribbon gl failed', e); }
+try { if (glOK) initFinale(); } catch (e) { console.warn('finale gl failed', e); }
+
+window.__loadTarget = window.__loadTarget || (() => {});
+if (!window.__lifted) runLoader(() => {
+  window.__lifted = 'loader'; window.__booted = true;
+  document.body.classList.remove('locked');
+  $('#win').animate([{ transform: 'scale(.94)', borderRadius: '40px' }, { transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.16,1,.3,1)' });
+  $('.tab h1').classList.remove('in'); requestAnimationFrame(() => $('.tab h1').classList.add('in'));
+});
+
+setTimeout(() => window.__loadTarget(100), 6500);
+(async () => {
+  window.__loadTarget(25);
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
+  window.__loadTarget(55);
+  try { if (hero.warm) hero.warm(); } catch (e) {}
+  window.__loadTarget(80);
+  await new Promise(r => setTimeout(r, 50));
+  try { if (fin.warm) fin.warm(); } catch (e) {}
+  window.__loadTarget(100);
+})();
+
+function frame(now) {
+  if (lenis) lenis.raf(now);
+  const sy = window.scrollY;
+  if (hero.tick) hero.tick(now);
+  if (rib.tick) rib.tick(sy);
+  if (fin.tick) fin.tick(sy, now);
+  chromeTick(sy);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+addEventListener('resize', () => { VW = innerWidth; VH = innerHeight; drawTrendChart(); });
+</script>
+</body>
+</html>

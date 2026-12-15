@@ -1,0 +1,15 @@
+[
+    {
+        "symptom": "headache",
+        "severity": 6,
+        "date": "2026-12-14",
+        "bpm": null,
+        "time_of_day": "Night",
+        "triggers": "",
+        "medication": "",
+        "relief": "N/A",
+        "temp": "",
+        "notes": "",
+        "id": 1
+    }
+]

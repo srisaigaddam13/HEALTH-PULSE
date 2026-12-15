@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+
+symptoms.json
+health_report.txt
+symptoms.csv
